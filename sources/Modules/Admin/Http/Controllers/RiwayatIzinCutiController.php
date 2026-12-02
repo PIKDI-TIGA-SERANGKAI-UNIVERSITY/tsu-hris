@@ -13,6 +13,8 @@ use App\Models\DataDosenTendik;
 use App\Models\MasterCuti;
 use App\Models\CutiKaryawan;
 use App\Models\IzinKaryawan;
+use App\Models\LemburKaryawan;
+use App\Jobs\ExportRiwayatLemburJob;
 use Modules\System\Models\MenuSidebar;
 use Illuminate\Support\Str;
 
@@ -20,7 +22,7 @@ class RiwayatIzinCutiController extends MiddlewareController
 {
     public function __construct()
     {
-        $this->registerPermissions('admin:master-cuti');
+        $this->registerPermissions('admin:riwayat-izincuti');
     }
 
     private function getCurrentProfile()
@@ -32,10 +34,30 @@ class RiwayatIzinCutiController extends MiddlewareController
     {
         $tab = request()->query('tab', 'cuti');
         $menuData = MenuSidebar::where('route', 'admin.riwayat-izincuti.index')->first();
+
+        // Stat cards riwayat lembur
+        $totalLembur = LemburKaryawan::count();
+        $totalWaitingLembur = LemburKaryawan::where(function ($q) {
+            $q->where('statusatasan', 'waiting')
+              ->orWhere('statushrd', 'waiting');
+        })->count();
+        $totalApprovedLembur = LemburKaryawan::where('statusatasan', 'approved')
+            ->where('statushrd', 'approved')
+            ->count();
+        $totalRejectedLembur = LemburKaryawan::where('statusatasan', 'rejected')
+            ->orWhere('statushrd', 'rejected')
+            ->count();
+
+        $pageTitle = $menuData->name ?? 'Riwayat Cuti, Izin & Lembur';
+
         return view('admin::riwayat-izincuti.index', [
-            'title'     => $tab === 'izin' ? 'Data Riwayat Izin' : 'Data Riwayat Cuti',
-            'activeTab' => $tab,
-            'menuIcon'  => $menuData->icon ?? 'fas fa-history',
+            'title'               => $pageTitle,
+            'activeTab'           => $tab,
+            'menuIcon'            => $menuData->icon ?? 'fas fa-history',
+            'totalLembur'         => $totalLembur,
+            'totalWaitingLembur'  => $totalWaitingLembur,
+            'totalApprovedLembur' => $totalApprovedLembur,
+            'totalRejectedLembur' => $totalRejectedLembur,
         ]);
     }
 
@@ -48,6 +70,12 @@ class RiwayatIzinCutiController extends MiddlewareController
     public function izin()
     {
         request()->merge(['tab' => 'izin']);
+        return $this->index();
+    }
+
+    public function lembur()
+    {
+        request()->merge(['tab' => 'lembur']);
         return $this->index();
     }
 
@@ -200,6 +228,70 @@ class RiwayatIzinCutiController extends MiddlewareController
             ->make(true);
     }
 
+    public function datatablelembur()
+    {
+        $data = LemburKaryawan::with(['masterLembur', 'user', 'atasan', 'hrd'])
+            ->orderByDesc('created_at')
+            ->get();
+
+        return DataTables::of($data)
+            ->addIndexColumn()
+            ->addColumn('nama', function ($data) {
+                if (!$data->user) {
+                    return '<span class="text-muted">-</span>';
+                }
+                $nama = htmlspecialchars($data->user->nama);
+                $nik = htmlspecialchars($data->user->nik ?? '-');
+                return '<div class="d-flex flex-column" style="gap:.15rem;">'
+                     . '<span style="font-weight:700;color:#0f172a;font-size:.85rem;">' . $nama . '</span>'
+                     . '<span style="font-size:.74rem;color:#64748b;"><i class="fas fa-id-badge mr-1" style="color:#094b54;"></i>' . $nik . '</span>'
+                     . '</div>';
+            })
+            ->addColumn('jenislembur', function ($data) {
+                $jenis = $data->masterLembur ? htmlspecialchars($data->masterLembur->jenislembur) : '-';
+                return '<span style="display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .6rem;border-radius:6px;font-size:.75rem;font-weight:600;background:#fef3c7;color:#92400e;border:1px solid #fde68a;">'
+                     . '<i class="fas fa-business-time" style="font-size:.65rem;"></i> ' . $jenis . '</span>';
+            })
+            ->addColumn('tanggalwaktu', function ($data) {
+                if (!$data->tanggalmulai) return '-';
+                $tgl = Carbon::parse($data->tanggalmulai)->translatedFormat('d M Y');
+                $mulai = Carbon::parse($data->tanggalmulai)->format('H:i');
+                $selesai = $data->tanggalselesai ? Carbon::parse($data->tanggalselesai)->format('H:i') : '-';
+                return '<div style="font-size:.82rem;font-weight:600;color:#1e293b;white-space:nowrap;"><i class="far fa-calendar-alt mr-1" style="color:#094b54;"></i>' . $tgl . '</div>'
+                     . '<div style="font-size:.74rem;color:#64748b;margin-top:2px;"><i class="fas fa-clock mr-1" style="color:#094b54;"></i>' . $mulai . ' - ' . $selesai . '</div>';
+            })
+            ->addColumn('total_jam', function ($data) {
+                return '<span class="badge badge-light border font-weight-bold" style="font-size:.82rem;padding:.35rem .6rem;color:#094b54;background:#e6f4f6;border-color:#b2dfdb !important;">' . $data->total_jam . ' Jam</span>';
+            })
+            ->addColumn('keterangan', function ($data) {
+                $ket = $data->keterangan ? htmlspecialchars($data->keterangan) : '-';
+                return '<div style="max-width:240px;font-size:.8rem;color:#475569;line-height:1.35;white-space:normal;" title="' . $ket . '">'
+                     . Str::limit($ket, 70) . '</div>';
+            })
+            ->addColumn('approvalatasan', function ($data) {
+                return $this->formatApprovalBadge($data->statusatasan, $data->atasan, $data->alasanatasan);
+            })
+            ->addColumn('approvalsdm', function ($data) {
+                return $this->formatApprovalBadge($data->statushrd, $data->hrd, $data->alasanhrd);
+            })
+            ->rawColumns(['nama', 'jenislembur', 'tanggalwaktu', 'total_jam', 'keterangan', 'approvalatasan', 'approvalsdm'])
+            ->make(true);
+    }
+
+    public function exportLembur()
+    {
+        $user = Auth::user();
+        $fileName = 'Riwayat_Lembur_' . date('Ymd_His') . '.xlsx';
+
+        // Dispatch job ke background
+        ExportRiwayatLemburJob::dispatch($user->id, $fileName);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Proses export sedang berjalan di background. Anda akan menerima notifikasi jika file sudah siap diunduh.'
+        ]);
+    }
+
     public function create()
     {
         $this->guard('create', 'admin:master-cuti');
@@ -224,7 +316,6 @@ class RiwayatIzinCutiController extends MiddlewareController
                 'is_active'   => '1',
                 'created_at'  => date("Y-m-d H:i:s"),
                 'created_by'  => Auth::check() ? $this->getCurrentProfile()->nik : 'System',
-                // 'updated_by'  => auth()->check() ? auth()->user()->name : 'System',
             ]);
 
             return back()->with('success', 'Master Cuti Berhasil Ditambahkan.');

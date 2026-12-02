@@ -974,4 +974,143 @@ class HonorariumController extends MiddlewareController
 
         return $ttdMaster;
     }
+
+    public function downloadTemplatePenugasan()
+    {
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template_penugasan_ta_kp.csv"',
+        ];
+
+        $callback = function () {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($handle, ['Jenis', 'Nama Mahasiswa', 'NIM', 'Judul', 'Peran', 'Tanggal Penugasan/Sidang']);
+            fputcsv($handle, ['TA', 'Ahmad Fauzi', '2101001', 'Sistem Informasi Akademik Kampus Berbasis Web', 'Pembimbing', date('Y-m-d')]);
+            fputcsv($handle, ['TA', 'Siti Rahma', '2101002', 'Analisis Sentimen Menggunakan Machine Learning', 'Penguji 1', date('Y-m-d')]);
+            fputcsv($handle, ['TA', 'Budi Santoso', '2101003', 'Rancang Bangun Aplikasi Mobile HRIS', 'Penguji 2', date('Y-m-d')]);
+            fputcsv($handle, ['KP', 'Dewi Lestari', '2101004', 'Laporan Kerja Praktik di PT Telekomunikasi', 'Pembimbing KP', date('Y-m-d')]);
+            fputcsv($handle, ['KP', 'Rian Hidayat', '2101005', 'Pengembangan Jaringan LAN Dinas Kominfo', 'Penguji KP', date('Y-m-d')]);
+            fclose($handle);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    public function importPenugasan(Request $request)
+    {
+        $request->validate([
+            'kode_jafung' => 'nullable|string',
+            'file' => 'nullable|file|mimes:csv,txt,xlsx,xls',
+            'paste_data' => 'nullable|string',
+        ]);
+
+        $kodeJafung = strtoupper(trim($request->input('kode_jafung', 'TP')));
+        $matrixTarif = HonorariumCalculationService::getTarifMatrix();
+        $tarif = $matrixTarif[$kodeJafung] ?? ($matrixTarif['TP'] ?? null);
+
+        $tarifBimbingan = $tarif ? floatval($tarif->tarif_bimbingan_ta) : 200000;
+        $tarifPenguji   = $tarif ? floatval($tarif->tarif_penguji_ta) : 75000;
+        $tarifKp        = $tarif ? floatval($tarif->tarif_kerja_praktek) : 150000;
+
+        $items = [];
+        $rows = [];
+
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $ext = strtolower($file->getClientOriginalExtension());
+            if (in_array($ext, ['xlsx', 'xls'])) {
+                try {
+                    $excelData = \Maatwebsite\Excel\Facades\Excel::toArray([], $file);
+                    if (!empty($excelData) && !empty($excelData[0])) {
+                        $rows = $excelData[0];
+                    }
+                } catch (\Exception $e) {
+                    return response()->json(['success' => false, 'message' => 'Gagal membaca file Excel: ' . $e->getMessage()], 422);
+                }
+            } else {
+                $content = file_get_contents($file->getRealPath());
+                $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $content));
+                foreach ($lines as $line) {
+                    if (trim($line) === '') continue;
+                    $rows[] = str_getcsv($line, ',');
+                }
+            }
+        } elseif (!empty($request->input('paste_data'))) {
+            $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $request->input('paste_data')));
+            foreach ($lines as $line) {
+                if (trim($line) === '') continue;
+                $delimiter = str_contains($line, "\t") ? "\t" : ",";
+                $rows[] = str_getcsv($line, $delimiter);
+            }
+        } else {
+            return response()->json(['success' => false, 'message' => 'Mohon unggah file Excel/CSV atau tempelkan data teks.'], 422);
+        }
+
+        if (empty($rows)) {
+            return response()->json(['success' => false, 'message' => 'Data impor kosong atau format tidak sesuai.'], 422);
+        }
+
+        $firstRow = array_map(function($c) { return strtolower(trim((string)$c)); }, $rows[0]);
+        $hasHeader = in_array('jenis', $firstRow) || in_array('nama mahasiswa', $firstRow) || in_array('nama', $firstRow);
+        $startIndex = $hasHeader ? 1 : 0;
+
+        for ($i = $startIndex; $i < count($rows); $i++) {
+            $row = $rows[$i];
+            if (empty(array_filter($row))) continue;
+
+            $jenisRaw = trim((string)($row[0] ?? 'ta'));
+            $jenis = (stripos($jenisRaw, 'kp') !== false || stripos($jenisRaw, 'praktik') !== false || stripos($jenisRaw, 'praktek') !== false) ? 'kp' : 'ta';
+
+            $nama = trim((string)($row[1] ?? ''));
+            $nim = trim((string)($row[2] ?? ''));
+            $judul = trim((string)($row[3] ?? ''));
+            $peranRaw = trim((string)($row[4] ?? ''));
+            $tanggal = trim((string)($row[5] ?? date('Y-m-d')));
+
+            if ($nama === '' && $nim === '' && $judul === '') continue;
+
+            $peranLower = strtolower($peranRaw);
+            $peran = 'Pembimbing';
+            $itemTarif = $tarifBimbingan;
+
+            if ($jenis === 'kp') {
+                if (str_contains($peranLower, 'uji')) {
+                    $peran = 'Penguji KP';
+                } else {
+                    $peran = 'Pembimbing KP';
+                }
+                $itemTarif = $tarifKp;
+            } else {
+                if (str_contains($peranLower, 'penguji 2') || str_contains($peranLower, 'uji 2') || str_contains($peranLower, 'penguji ii')) {
+                    $peran = 'Penguji 2';
+                    $itemTarif = $tarifPenguji;
+                } elseif (str_contains($peranLower, 'penguji') || str_contains($peranLower, 'uji')) {
+                    $peran = 'Penguji 1';
+                    $itemTarif = $tarifPenguji;
+                } else {
+                    $peran = 'Pembimbing';
+                    $itemTarif = $tarifBimbingan;
+                }
+            }
+
+            $items[] = [
+                'id'       => 'imp_' . uniqid(),
+                'jenis'    => $jenis,
+                'nama_mhs' => $nama,
+                'nim'      => $nim,
+                'judul'    => $judul,
+                'peran'    => $peran,
+                'tanggal'  => !empty($tanggal) ? substr($tanggal, 0, 10) : date('Y-m-d'),
+                'tarif'    => $itemTarif,
+                'honor'    => $itemTarif,
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Berhasil memproses ' . count($items) . ' baris penugasan.',
+            'items'   => $items,
+        ]);
+    }
 }

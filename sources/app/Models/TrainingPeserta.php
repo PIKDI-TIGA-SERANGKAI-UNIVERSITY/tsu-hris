@@ -18,9 +18,12 @@ class TrainingPeserta extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'is_survey_filled' => 'boolean',
-        'survey_filled_at' => 'datetime',
+        'is_survey_filled'       => 'boolean',
+        'survey_filled_at'       => 'datetime',
         'sertifikat_uploaded_at' => 'datetime',
+        'nilai_pre_test'         => 'decimal:2',
+        'nilai_post_test'        => 'decimal:2',
+        'learning_gain'          => 'decimal:2',
     ];
 
     public function training()
@@ -36,5 +39,21 @@ class TrainingPeserta extends Model
     public function surveyResponse()
     {
         return $this->hasOne(SurveyPelatihanResponse::class, 'training_peserta_id', 'id');
+    }
+
+    public function evaluasiAtasan()
+    {
+        return $this->hasOne(TrainingEvaluasiAtasan::class, 'training_peserta_id', 'id');
+    }
+
+    /**
+     * Hitung selisih atau persentase peningkatan nilai
+     */
+    public function getCalculatedGainAttribute()
+    {
+        if ($this->nilai_post_test !== null && $this->nilai_pre_test !== null) {
+            return round($this->nilai_post_test - $this->nilai_pre_test, 2);
+        }
+        return null;
     }
 }

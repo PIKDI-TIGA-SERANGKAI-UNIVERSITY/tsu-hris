@@ -110,6 +110,37 @@ class CheckNotification
                     ? \App\Models\RiwayatPerubahanData::where('status', 'menunggu')->count()
                     : 0;
 
+                // 4. Notifikasi Peminjaman Ruangan & Armada (Tahap 4)
+                $isKerumahtanggaanOrAdmin = $user->can('admin:approval-ruangan:view')
+                    || $user->hasRole(['super admin', 'super admin hris', 'admin', 'pikdi']);
+
+                $notifruangan = \App\Models\PeminjamanRuangan::where('status', 'menunggu')
+                    ->where(function($q) use ($getid, $isKerumahtanggaanOrAdmin) {
+                        $q->where('target_approval_id', $getid->id);
+                        if ($isKerumahtanggaanOrAdmin) {
+                            $q->orWhereNull('target_approval_id');
+                        }
+                    })->count();
+
+                $isArmadaAdmin = $user->can('admin:approval-armada:view')
+                    || $user->hasRole(['super admin', 'super admin hris', 'admin', 'pikdi']);
+
+                $notifarmada = \App\Models\PeminjamanArmada::where('status', 'menunggu')
+                    ->where(function($q) use ($getid, $isArmadaAdmin) {
+                        $q->where('target_approval_id', $getid->id);
+                        if ($isArmadaAdmin) {
+                            $q->orWhereNull('target_approval_id');
+                        }
+                    })->count();
+
+                // 5. Notifikasi Surat Tugas Pending (Tahap 2)
+                $isSuratAdmin = $user->can('admin:surat-tugas:view')
+                    || $user->hasRole(['super admin', 'super admin hris', 'admin', 'pikdi', 'admin sdm']);
+
+                $notifsurattugas = $isSuratAdmin
+                    ? \App\Models\SuratTugas::where('status', 'Menunggu')->count()
+                    : 0;
+
                 session([
                     'notifcutiatasan'    => $notifcutiatasan,
                     'notifcutihrd'       => $notifcutihrd,
@@ -122,6 +153,9 @@ class CheckNotification
                     'notifhonorarium'    => $notifhonorarium,
                     'notifhonorarium_url'=> $notifhonorarium_url,
                     'notifperubahandata' => $notifperubahandata,
+                    'notifruangan'       => $notifruangan,
+                    'notifarmada'        => $notifarmada,
+                    'notifsurattugas'    => $notifsurattugas,
                 ]);
             } else {
                 $user = Auth::user();
@@ -129,6 +163,13 @@ class CheckNotification
                 $notifperubahandata = $isAdminSdm
                     ? \App\Models\RiwayatPerubahanData::where('status', 'menunggu')->count()
                     : 0;
+
+                $notifruangan = ($user && ($user->can('admin:approval-ruangan:view') || $user->hasRole(['super admin', 'super admin hris', 'admin', 'pikdi'])))
+                    ? \App\Models\PeminjamanRuangan::where('status', 'menunggu')->count() : 0;
+                $notifarmada = ($user && ($user->can('admin:approval-armada:view') || $user->hasRole(['super admin', 'super admin hris', 'admin', 'pikdi'])))
+                    ? \App\Models\PeminjamanArmada::where('status', 'menunggu')->count() : 0;
+                $notifsurattugas = ($user && ($user->can('admin:surat-tugas:view') || $user->hasRole(['super admin', 'super admin hris', 'admin', 'pikdi', 'admin sdm'])))
+                    ? \App\Models\SuratTugas::where('status', 'Menunggu')->count() : 0;
 
                 session([
                     'notifcutiatasan'    => 0,
@@ -142,6 +183,9 @@ class CheckNotification
                     'notifhonorarium'    => 0,
                     'notifhonorarium_url'=> route('admin.honorarium.index'),
                     'notifperubahandata' => $notifperubahandata,
+                    'notifruangan'       => $notifruangan,
+                    'notifarmada'        => $notifarmada,
+                    'notifsurattugas'    => $notifsurattugas,
                 ]);
             }
         }

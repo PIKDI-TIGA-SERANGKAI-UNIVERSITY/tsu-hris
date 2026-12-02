@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 use App\Models\RequestSuratSdm;
 use App\Models\DataDosenTendik;
+use App\Models\SuratMasuk;
+use App\Models\MasterUnit;
 use Illuminate\Support\Facades\Auth;
 use App\Traits\ApiResponseTrait;
 
@@ -17,6 +19,47 @@ class RequestSuratController extends MiddlewareController
     public function __construct()
     {
         $this->registerPermissions('admin:persuratan-sdm');
+    }
+
+    /**
+     * Mailbox Persuratan SDM Terpadu (3 Tab: Kotak Masuk, Kotak Keluar, SK Sekretariat)
+     */
+    public function mailbox(Request $request)
+    {
+        $countsMasuk = [
+            'total'       => SuratMasuk::count(),
+            'terdaftar'   => SuratMasuk::where('status', 'terdaftar')->count(),
+            'didisposisi' => SuratMasuk::whereIn('status', ['didisposisi', 'proses_unit'])->count(),
+            'selesai'     => SuratMasuk::where('status', 'selesai')->count(),
+        ];
+
+        $countsKeluar = [
+            'total'    => RequestSuratSdm::count(),
+            'menunggu' => RequestSuratSdm::where('status', 'menunggu')->count(),
+            'diproses' => RequestSuratSdm::where('status', 'diproses')->count(),
+            'selesai'  => RequestSuratSdm::where('status', 'selesai')->count(),
+            'ditolak'  => RequestSuratSdm::where('status', 'ditolak')->count(),
+        ];
+
+        $countsSekretariat = [
+            'total'         => RequestSuratSdm::whereNotNull('diteruskan_ke')->count(),
+            'perlu_sk'      => RequestSuratSdm::whereNotNull('diteruskan_ke')->where('status', 'diproses')->count(),
+            'hardfile_siap' => RequestSuratSdm::where('status_hardfile', 'siap_diambil')->count(),
+            'selesai'       => RequestSuratSdm::whereNotNull('diteruskan_ke')->where('status', 'selesai')->count(),
+        ];
+
+        $masterUnits = MasterUnit::orderBy('nama_unit', 'asc')->get();
+        $activeTab = $request->get('tab', 'masuk');
+
+        return view('admin::persuratan.mailbox', [
+            'title'             => 'Mailbox Persuratan SDM',
+            'menuIcon'          => 'fas fa-mail-bulk',
+            'countsMasuk'       => $countsMasuk,
+            'countsKeluar'      => $countsKeluar,
+            'countsSekretariat' => $countsSekretariat,
+            'masterUnits'       => $masterUnits,
+            'activeTab'         => $activeTab,
+        ]);
     }
 
     private function getLoggedInKaryawan()
@@ -326,6 +369,22 @@ class RequestSuratController extends MiddlewareController
             'processed_by'       => Auth::id(),
         ]);
 
+        // Notifikasi ke Pemohon
+        try {
+            $pemohonPegawai = \App\Models\DataDosenTendik::find($surat->pegawai_id);
+            if ($pemohonPegawai && $pemohonPegawai->user) {
+                $pemohonPegawai->user->notify(new \App\Notifications\PengajuanDiprosesNotification(
+                    "Permohonan surat Anda ({$surat->nomor_tiket}) telah SELESAI diproses. Silakan unduh dokumen surat resmi Anda.",
+                    'request_surat',
+                    route('users.request-surat.index'),
+                    'Unduh Surat',
+                    'fa-file-pdf text-success'
+                ));
+            }
+        } catch (\Throwable $th) {
+            \Log::error('Notif Request Surat Selesai Error: ' . $th->getMessage());
+        }
+
         return response()->json([
             'success' => true,
             'message' => "Surat resmi untuk tiket {$surat->nomor_tiket} berhasil diterbitkan dan siap diunduh pemohon.",
@@ -358,6 +417,22 @@ class RequestSuratController extends MiddlewareController
             'completed_at'    => now(),
             'processed_by'    => Auth::id(),
         ]);
+
+        // Notifikasi ke Pemohon
+        try {
+            $pemohonPegawai = \App\Models\DataDosenTendik::find($surat->pegawai_id);
+            if ($pemohonPegawai && $pemohonPegawai->user) {
+                $pemohonPegawai->user->notify(new \App\Notifications\PengajuanDiprosesNotification(
+                    "Permohonan surat Anda ({$surat->nomor_tiket}) DITOLAK. Catatan: " . $request->catatan_petugas,
+                    'request_surat',
+                    route('users.request-surat.index'),
+                    'Cek Catatan',
+                    'fa-times-circle text-danger'
+                ));
+            }
+        } catch (\Throwable $th) {
+            \Log::error('Notif Request Surat Tolak Error: ' . $th->getMessage());
+        }
 
         return response()->json([
             'success' => true,

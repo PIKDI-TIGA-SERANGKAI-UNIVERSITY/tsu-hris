@@ -294,17 +294,60 @@ class HonorariumCalculationService
         $totalHonorSks = $sksLebih * $tarifSks * $pertemuan;
 
         // 8B. Bimbingan & Penguji
-        $jmlBimbingan   = intval($input['jml_bimbingan_ta'] ?? 0);
         $tarifBimbingan = isset($input['tarif_bimbingan_ta']) ? floatval($input['tarif_bimbingan_ta']) : ($tarif ? floatval($tarif->tarif_bimbingan_ta) : 200000);
-        $totalBimbingan = $jmlBimbingan * $tarifBimbingan;
+        $tarifPenguji   = isset($input['tarif_penguji_ta']) ? floatval($input['tarif_penguji_ta']) : ($tarif ? floatval($tarif->tarif_penguji_ta) : 75000);
+        $tarifKp        = isset($input['tarif_kerja_praktek']) ? floatval($input['tarif_kerja_praktek']) : ($tarif ? floatval($tarif->tarif_kerja_praktek) : 150000);
 
-        $jmlPenguji   = intval($input['jml_penguji_ta'] ?? 0);
-        $tarifPenguji = isset($input['tarif_penguji_ta']) ? floatval($input['tarif_penguji_ta']) : ($tarif ? floatval($tarif->tarif_penguji_ta) : 75000);
-        $totalPenguji = $jmlPenguji * $tarifPenguji;
+        $rincianRaw = $input['rincian_penugasan_ta_kp'] ?? null;
+        $rincianArray = null;
 
-        $jmlKp   = intval($input['jml_kerja_praktek'] ?? 0);
-        $tarifKp = isset($input['tarif_kerja_praktek']) ? floatval($input['tarif_kerja_praktek']) : ($tarif ? floatval($tarif->tarif_kerja_praktek) : 150000);
-        $totalKp = $jmlKp * $tarifKp;
+        if ($rincianRaw !== null && $rincianRaw !== '') {
+            if (is_string($rincianRaw)) {
+                $rincianArray = json_decode($rincianRaw, true);
+                if (!is_array($rincianArray)) {
+                    $rincianArray = [];
+                }
+            } elseif (is_array($rincianRaw)) {
+                $rincianArray = $rincianRaw;
+            }
+
+            $cntBim = 0; $totBim = 0;
+            $cntUji = 0; $totUji = 0;
+            $cntKp  = 0; $totKp  = 0;
+
+            foreach ($rincianArray as $r) {
+                $jenis = strtolower(trim($r['jenis'] ?? 'ta'));
+                $peran = strtolower(trim($r['peran'] ?? ''));
+                $honor = floatval($r['honor'] ?? ($r['tarif'] ?? 0));
+
+                if ($jenis === 'kp' || str_contains($peran, 'kp')) {
+                    $cntKp++;
+                    $totKp += $honor;
+                } elseif (str_contains($peran, 'penguji') || str_contains($peran, 'uji')) {
+                    $cntUji++;
+                    $totUji += $honor;
+                } else {
+                    $cntBim++;
+                    $totBim += $honor;
+                }
+            }
+
+            $jmlBimbingan   = $cntBim;
+            $totalBimbingan = $totBim;
+            $jmlPenguji     = $cntUji;
+            $totalPenguji   = $totUji;
+            $jmlKp          = $cntKp;
+            $totalKp        = $totKp;
+        } else {
+            $jmlBimbingan   = intval($input['jml_bimbingan_ta'] ?? 0);
+            $totalBimbingan = $jmlBimbingan * $tarifBimbingan;
+
+            $jmlPenguji   = intval($input['jml_penguji_ta'] ?? 0);
+            $totalPenguji = $jmlPenguji * $tarifPenguji;
+
+            $jmlKp   = intval($input['jml_kerja_praktek'] ?? 0);
+            $totalKp = $jmlKp * $tarifKp;
+        }
 
         // 8C. Ujian (UTS & UAS)
         $tipeKelas    = strtoupper(trim($input['tipe_kelas'] ?? 'T'));
@@ -360,6 +403,7 @@ class HonorariumCalculationService
             'jml_kerja_praktek'    => $jmlKp,
             'tarif_kerja_praktek'  => $tarifKp,
             'total_kerja_praktek'  => $totalKp,
+            'rincian_penugasan_ta_kp' => $rincianArray,
             // 8C
             'mata_kuliah'          => $input['mata_kuliah'] ?? null,
             'tipe_kelas'           => $input['tipe_kelas'] ?? 'T',

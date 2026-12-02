@@ -74,8 +74,30 @@ class RequestEmail extends Model
                 $model->id = (string) Str::uuid();
             }
             if (empty($model->nomor_tiket)) {
-                $count = static::whereYear('created_at', date('Y'))->count() + 1;
-                $model->nomor_tiket = 'REQ-MAIL-' . date('Y') . '-' . str_pad($count, 3, '0', STR_PAD_LEFT);
+                $year = date('Y');
+                $prefix = 'REQ-MAIL-' . $year . '-';
+
+                // Cari nomor urut tiket tertinggi (termasuk data yang di-soft-delete)
+                $latest = static::withTrashed()
+                    ->where('nomor_tiket', 'like', $prefix . '%')
+                    ->orderByRaw('CAST(SUBSTRING(nomor_tiket, ' . (strlen($prefix) + 1) . ') AS UNSIGNED) DESC')
+                    ->value('nomor_tiket');
+
+                $nextNumber = 1;
+                if ($latest && preg_match('/-(\d+)$/', $latest, $matches)) {
+                    $nextNumber = (int) $matches[1] + 1;
+                }
+
+                // Proteksi tabrakan tiket dengan loop pengecekan existensi
+                do {
+                    $candidate = $prefix . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
+                    $exists = static::withTrashed()->where('nomor_tiket', $candidate)->exists();
+                    if ($exists) {
+                        $nextNumber++;
+                    }
+                } while ($exists);
+
+                $model->nomor_tiket = $candidate;
             }
         });
     }

@@ -1,5 +1,5 @@
 <div class="modal-header text-white" style="background: var(--tsu-primary-dark, #094b54) !important;">
-    <h5 class="modal-title font-weight-bold">
+    <h5 class="modal-title font-weight-bold text-white" style="color: #ffffff !important;">
         <i class="fas fa-file-signature mr-2 text-warning"></i> Penyelesaian SK Rektorat & Softfile (Tiket: {{ $surat->nomor_tiket }})
     </h5>
     <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
@@ -44,8 +44,15 @@
         {{-- Form Fields --}}
         <div class="form-group">
             <label class="font-weight-bold text-dark">Nomor Surat Keputusan (SK) / Surat Rektorat <span class="text-danger">*</span></label>
-            <input type="text" name="nomor_surat_keluar" class="form-control" placeholder="Contoh: 089/SK-REK/TSU/IX/2026" required>
-            <small class="form-text text-muted">Masukkan nomor registrasi SK resmi yang telah diterbitkan oleh Sekretariat Rektorat.</small>
+            <div class="input-group">
+                <input type="text" name="nomor_surat_keluar" id="nomor_sk_keluar" class="form-control" placeholder="Contoh: 001.A/SK/REK/X/2026" required>
+                <div class="input-group-append">
+                    <button type="button" class="btn btn-outline-secondary" id="btnAutoNoSk" title="Generate nomor resmi SK Rektorat otomatis">
+                        <i class="fas fa-bolt text-warning mr-1"></i> Auto No SK
+                    </button>
+                </div>
+            </div>
+            <small class="form-text text-muted">Klik <strong>Auto No SK</strong> untuk mengisi format resmi SK Rektorat sesuai Buku Register TSU.</small>
         </div>
 
         <div class="form-group">
@@ -81,3 +88,22 @@
         </button>
     </div>
 </form>
+
+<script>
+    $('#btnAutoNoSk').click(function() {
+        var btn = $(this);
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+        $.get("{{ route('admin.nomor-surat.preview') }}", {
+            kode_tujuan: 'A',
+            kode_jenis_surat: 'SK',
+            kode_unit: 'REK',
+            tanggal_surat: new Date().toISOString().slice(0, 10)
+        }, function(res) {
+            if (res.success && res.data) {
+                $('#nomor_sk_keluar').val(res.data.nomor_surat_lengkap);
+            }
+        }).always(function() {
+            btn.prop('disabled', false).html('<i class="fas fa-bolt text-warning mr-1"></i> Auto No SK');
+        });
+    });
+</script>

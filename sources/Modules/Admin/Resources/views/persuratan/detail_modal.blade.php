@@ -1,5 +1,5 @@
 <div class="modal-header text-white" style="background: var(--tsu-primary-dark, #094b54) !important;">
-    <h5 class="modal-title font-weight-bold">
+    <h5 class="modal-title font-weight-bold text-white" style="color: #ffffff !important;">
         <i class="fas fa-ticket-alt mr-2 text-warning"></i> Detail Tiket: {{ $surat->nomor_tiket }}
     </h5>
     <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">

@@ -54,7 +54,104 @@
                     var props = info.event.extendedProps || {};
                     var tglFormatted = info.event.start ? info.event.start.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '-';
 
-                    if (props.type === 'piket') {
+                    if (props.type === 'piket_group') {
+                        var list = props.petugas_list || [];
+                        var rowsHtml = '';
+                        list.forEach(function(item, idx) {
+                            rowsHtml += `
+                                <tr class="petugas-row">
+                                    <td class="text-center font-weight-bold text-muted align-middle" style="width: 35px;">${idx + 1}</td>
+                                    <td class="align-middle">
+                                        <div class="font-weight-bold text-dark search-target">${item.nama}</div>
+                                        ${item.nip && item.nip !== '-' ? `<small class="text-muted"><i class="fas fa-id-badge mr-1"></i>${item.nip}</small>` : ''}
+                                    </td>
+                                    <td class="align-middle">
+                                        <span class="badge badge-light border text-dark search-target font-weight-normal px-2 py-1">${item.unit}</span>
+                                    </td>
+                                    <td class="text-center align-middle font-weight-bold text-success" style="font-size: 0.82rem; white-space: nowrap;">
+                                        <i class="far fa-clock mr-1"></i>${item.jam}
+                                    </td>
+                                </tr>
+                            `;
+                        });
+
+                        Swal.fire({
+                            title: `<div class="d-flex align-items-center justify-content-center" style="font-size: 1.2rem;">
+                                        <i class="fas fa-user-clock text-primary mr-2"></i> Jadwal Piket Sabtu
+                                    </div>`,
+                            html: `
+                                <div class="text-left mt-2">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 px-1">
+                                        <div>
+                                            <span class="font-weight-bold text-dark" style="font-size: 0.95rem;">
+                                                <i class="far fa-calendar-alt text-primary mr-1"></i>${props.tanggal_text || tglFormatted}
+                                            </span>
+                                        </div>
+                                        <span class="badge badge-primary px-2 py-1 font-weight-bold shadow-sm" style="font-size: 0.82rem;">
+                                            <i class="fas fa-users mr-1"></i> ${props.total_petugas} Petugas
+                                        </span>
+                                    </div>
+                                    <div class="mb-2">
+                                        <div class="input-group input-group-sm">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text bg-light"><i class="fas fa-search text-muted"></i></span>
+                                            </div>
+                                            <input type="text" id="searchPetugasPiket" class="form-control" placeholder="Cari nama pegawai atau unit kerja..." autocomplete="off">
+                                        </div>
+                                    </div>
+                                    <div class="table-responsive border rounded bg-white shadow-sm" style="max-height: 380px; overflow-y: auto;">
+                                        <table class="table table-sm table-hover table-striped mb-0 text-left" id="tablePetugasPiket" style="font-size: 0.88rem;">
+                                            <thead class="thead-light" style="position: sticky; top: 0; z-index: 2; background-color: #f8f9fa;">
+                                                <tr>
+                                                    <th width="8%" class="text-center">#</th>
+                                                    <th width="44%">Nama Pegawai</th>
+                                                    <th width="32%">Unit Kerja</th>
+                                                    <th width="16%" class="text-center">Jam</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${rowsHtml || '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada data petugas.</td></tr>'}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mt-2 px-1 text-muted" style="font-size: 0.78rem;">
+                                        <span><i class="fas fa-info-circle mr-1 text-info"></i>Standar waktu piket: 08:00 - 12:00 WIB</span>
+                                        <span id="petugasCountFilter" class="font-weight-bold">Menampilkan ${list.length} petugas</span>
+                                    </div>
+                                </div>
+                            `,
+                            width: '680px',
+                            showCloseButton: true,
+                            confirmButtonText: 'Tutup',
+                            confirmButtonColor: '#007bff',
+                            didOpen: () => {
+                                const searchInput = document.getElementById('searchPetugasPiket');
+                                const countLabel = document.getElementById('petugasCountFilter');
+                                const rows = document.querySelectorAll('#tablePetugasPiket tbody tr.petugas-row');
+                                if (searchInput) {
+                                    searchInput.focus();
+                                    searchInput.addEventListener('input', function() {
+                                        const query = this.value.toLowerCase().trim();
+                                        let visibleCount = 0;
+                                        rows.forEach(function(row) {
+                                            const targets = row.querySelectorAll('.search-target');
+                                            let text = '';
+                                            targets.forEach(t => text += ' ' + t.textContent.toLowerCase());
+                                            if (!query || text.includes(query)) {
+                                                row.style.display = '';
+                                                visibleCount++;
+                                            } else {
+                                                row.style.display = 'none';
+                                            }
+                                        });
+                                        if (countLabel) {
+                                            countLabel.textContent = `Menampilkan ${visibleCount} dari ${rows.length} petugas`;
+                                        }
+                                    });
+                                }
+                            }
+                        });
+                    } else if (props.type === 'piket') {
                         Swal.fire({
                             title: '<i class="fas fa-user-clock text-primary mr-1"></i> Jadwal Piket Sabtu',
                             html: `

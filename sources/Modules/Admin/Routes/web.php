@@ -13,6 +13,8 @@
 
 use Modules\Users\Http\Controllers\SelfService\DashboardController as UserDashboardController;
 use Modules\Admin\Http\Controllers\DataKaryawanController;
+use Modules\Admin\Http\Controllers\InfoKaryawanController;
+use Modules\Admin\Http\Controllers\SlipKaryawanController;
 use Modules\Admin\Http\Controllers\MasterHariLiburController;
 use Modules\Admin\Http\Controllers\StrukturOrganisasiController;
 use Modules\System\Http\Middleware\CheckAdminRole;
@@ -53,11 +55,17 @@ use Modules\Admin\Http\Controllers\LaporanBkdAdminController;
 use Modules\Admin\Http\Controllers\SuratMasukController;
 use Modules\Admin\Http\Controllers\DisposisiUnitController;
 use Modules\Admin\Http\Controllers\KpiDashboardController;
+use Modules\Admin\Http\Controllers\KpiPerencanaanController;
+use Modules\Admin\Http\Controllers\KpiRealisasiController;
+use Modules\Admin\Http\Controllers\KpiApprovalController;
+use Modules\Admin\Http\Controllers\KpiLaporanController;
 use Modules\Admin\Http\Controllers\KpiPeriodeController;
 use Modules\Admin\Http\Controllers\KpiMasterIndikatorController;
 use Modules\Admin\Http\Controllers\KpiMasterPerspektifController;
 use Modules\Admin\Http\Controllers\KpiCascadingController;
 use Modules\Admin\Http\Controllers\KpiMonitoringController;
+use Modules\Admin\Http\Controllers\KpiIndividuSayaController;
+use Modules\Admin\Http\Controllers\KpiIndividuPegawaiController;
 use Modules\Admin\Http\Controllers\HrPolicyController;
 use Modules\Admin\Http\Controllers\LaporanKegiatanSdmController;
 use Modules\Admin\Http\Controllers\AbsensiKegiatanController;
@@ -75,9 +83,41 @@ use Modules\Admin\Http\Controllers\EmployeeLifecycle\KontrakKerjaController;
 use Modules\Admin\Http\Controllers\EmployeeLifecycle\ProbationController;
 use Modules\Admin\Http\Controllers\EmployeeLifecycle\PhkController;
 use Modules\Admin\Http\Controllers\RequestEmailController;
+use Modules\Admin\Http\Controllers\MasterRuanganController;
+use Modules\Admin\Http\Controllers\MasterArmadaController;
+use Modules\Admin\Http\Controllers\PeminjamanRuanganController;
+use Modules\Admin\Http\Controllers\PeminjamanArmadaController;
+use Modules\Admin\Http\Controllers\ApprovalRuanganController;
+use Modules\Admin\Http\Controllers\ApprovalArmadaController;
+use Modules\Admin\Http\Controllers\TrainingTnaController;
+use Modules\Admin\Http\Controllers\TrainingPlanController;
+use Modules\Admin\Http\Controllers\TrainingLaporanController;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
     Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('dashboard');
+
+    // --- ROUTE INFO KARYAWAN (Untuk Dosen, Tendik & Civitas) ---
+    Route::middleware(['permission:admin:info-karyawan:view'])->prefix('info-karyawan')->name('info-karyawan.')->group(function () {
+        Route::get('/', [InfoKaryawanController::class, 'index'])->name('index');
+        Route::get('/json', [InfoKaryawanController::class, 'datatable'])->name('json');
+        Route::get('/{id}/detail', [InfoKaryawanController::class, 'show'])->name('show');
+    });
+
+    // --- ROUTE SLIP KARYAWAN (ESS - GAJI, ABSENSI, LEMBUR, THR, HONORARIUM) ---
+    Route::middleware(['permission:admin:slip-karyawan:view'])->prefix('slip-karyawan')->name('slip-karyawan.')->group(function () {
+        Route::get('/', [SlipKaryawanController::class, 'index'])->name('index');
+        Route::get('/json-gaji', [SlipKaryawanController::class, 'jsonGaji'])->name('json-gaji');
+        Route::get('/json-absensi', [SlipKaryawanController::class, 'jsonAbsensi'])->name('json-absensi');
+        Route::get('/json-lembur', [SlipKaryawanController::class, 'jsonLembur'])->name('json-lembur');
+        Route::get('/json-thr', [SlipKaryawanController::class, 'jsonThr'])->name('json-thr');
+        Route::get('/json-honorarium', [SlipKaryawanController::class, 'jsonHonorarium'])->name('json-honorarium');
+
+        Route::get('/download-gaji/{id}', [SlipKaryawanController::class, 'downloadGaji'])->name('download-gaji');
+        Route::get('/download-absensi', [SlipKaryawanController::class, 'downloadAbsensi'])->name('download-absensi');
+        Route::get('/download-lembur/{id}', [SlipKaryawanController::class, 'downloadLembur'])->name('download-lembur');
+        Route::get('/download-thr/{id}', [SlipKaryawanController::class, 'downloadThr'])->name('download-thr');
+        Route::get('/download-honorarium/{id}', [SlipKaryawanController::class, 'downloadHonorarium'])->name('download-honorarium');
+    });
 
     // --- ROUTE DATA KARYAWAN ---
     Route::middleware(['permission:admin:data-karyawan:view'])->group(function () {
@@ -392,14 +432,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
         });
     });
 
-    // --- ROUTE RIWAYAT IZIN CUTI MENU ---
+    // --- ROUTE RIWAYAT CUTI, IZIN & LEMBUR MENU ---
     Route::middleware(['permission:admin:riwayat-izincuti:view'])->group(function () {
         Route::prefix('riwayat-izincuti')->name('riwayat-izincuti.')->group(function () {
             Route::get('/', [RiwayatIzinCutiController::class, 'index'])->name('index');
             Route::get('/cuti', [RiwayatIzinCutiController::class, 'cuti'])->name('cuti');
             Route::get('/izin', [RiwayatIzinCutiController::class, 'izin'])->name('izin');
+            Route::get('/lembur', [RiwayatIzinCutiController::class, 'lembur'])->name('lembur');
             Route::get('/jsonizin', [RiwayatIzinCutiController::class, 'datatableizin'])->name('jsonizin');
             Route::get('/jsoncuti', [RiwayatIzinCutiController::class, 'datatablecuti'])->name('jsoncuti');
+            Route::get('/jsonlembur', [RiwayatIzinCutiController::class, 'datatablelembur'])->name('jsonlembur');
+            Route::get('/export-lembur', [RiwayatIzinCutiController::class, 'exportLembur'])->name('export-lembur');
         });
     });
 
@@ -419,12 +462,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
         });
     });
 
-    // --- ROUTE RIWAYAT LEMBUR MENU ---
-    Route::middleware(['permission:admin:riwayat-lembur:view'])->group(function () {
+    // --- ROUTE RIWAYAT LEMBUR MENU (Backward Compatibility) ---
+    Route::middleware(['permission:admin:riwayat-izincuti:view|admin:riwayat-lembur:view'])->group(function () {
         Route::prefix('riwayat-lembur')->name('riwayat-lembur.')->group(function () {
-            Route::get('/', [RiwayatLemburController::class, 'index'])->name('index');
-            Route::get('/json', [RiwayatLemburController::class, 'datatable'])->name('json');
-            Route::get('/export', [RiwayatLemburController::class, 'export'])->name('export');
+            Route::get('/', function () {
+                return redirect()->route('admin.riwayat-izincuti.lembur');
+            })->name('index');
+            Route::get('/json', [RiwayatIzinCutiController::class, 'datatablelembur'])->name('json');
+            Route::get('/export', [RiwayatIzinCutiController::class, 'exportLembur'])->name('export');
         });
     });
 
@@ -471,15 +516,28 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
         });
     });
 
-    // --- ROUTE SURAT TUGAS & DINAS LUAR (Fase 3 Integrasi) ---
+    // --- ROUTE SURAT TUGAS & DINAS LUAR (GENERAL AFFAIR) ---
     Route::prefix('surat-tugas')->name('surat-tugas.')->group(function () {
         Route::get('/', [\Modules\Admin\Http\Controllers\SuratTugasController::class, 'index'])->name('index');
         Route::get('/json', [\Modules\Admin\Http\Controllers\SuratTugasController::class, 'datatable'])->name('json');
         Route::post('/', [\Modules\Admin\Http\Controllers\SuratTugasController::class, 'store'])->name('store');
+        Route::get('/preview-nomor-st', [\Modules\Admin\Http\Controllers\SuratTugasController::class, 'previewNomorSt'])->name('preview-nomor-st');
         Route::get('/{id}/edit', [\Modules\Admin\Http\Controllers\SuratTugasController::class, 'edit'])->name('edit');
         Route::put('/{id}', [\Modules\Admin\Http\Controllers\SuratTugasController::class, 'update'])->name('update');
         Route::delete('/{id}', [\Modules\Admin\Http\Controllers\SuratTugasController::class, 'destroy'])->name('destroy');
         Route::get('/{id}/download-berkas', [\Modules\Admin\Http\Controllers\SuratTugasController::class, 'downloadBerkas'])->name('download-berkas');
+        Route::post('/{id}/approve', [\Modules\Admin\Http\Controllers\SuratTugasController::class, 'approve'])->name('approve');
+        Route::post('/{id}/reject', [\Modules\Admin\Http\Controllers\SuratTugasController::class, 'reject'])->name('reject');
+    });
+
+    // --- ROUTE BUKU REGISTER & GENERATOR NOMOR SURAT (GENERAL AFFAIR) ---
+    Route::prefix('general-affair/nomor-surat')->name('nomor-surat.')->group(function () {
+        Route::get('/', [\Modules\Admin\Http\Controllers\NomorSuratController::class, 'index'])->name('index');
+        Route::get('/json', [\Modules\Admin\Http\Controllers\NomorSuratController::class, 'datatable'])->name('datatable');
+        Route::get('/preview', [\Modules\Admin\Http\Controllers\NomorSuratController::class, 'previewNext'])->name('preview');
+        Route::post('/', [\Modules\Admin\Http\Controllers\NomorSuratController::class, 'store'])->name('store');
+        Route::delete('/{id}', [\Modules\Admin\Http\Controllers\NomorSuratController::class, 'destroy'])->name('destroy');
+        Route::get('/download-arsip/{id}', [\Modules\Admin\Http\Controllers\NomorSuratController::class, 'downloadArsip'])->name('download-arsip');
     });
 
     // --- ROUTE MANPOWER PLANNING (MPP) ---
@@ -600,6 +658,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
             Route::get('/export-excel/{id}', [HonorariumController::class, 'exportExcel'])->name('export-excel');
             Route::get('/export-bank/{id}', [HonorariumController::class, 'exportBank'])->name('export-bank');
             Route::get('/slip-pdf/{id}', [HonorariumController::class, 'slipPdf'])->name('slip-pdf');
+            Route::get('/template-penugasan', [HonorariumController::class, 'downloadTemplatePenugasan'])->name('template-penugasan');
+            Route::post('/import-penugasan', [HonorariumController::class, 'importPenugasan'])->name('import-penugasan');
             Route::get('/download-all-slip/{id}', [HonorariumController::class, 'downloadAllSlip'])->name('download-all-slip');
         });
     });
@@ -668,6 +728,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
 
         // Admin SDM (Kelola & Verifikasi)
         Route::middleware(['permission:admin:persuratan-sdm:view'])->group(function () {
+            Route::get('/mailbox', [RequestSuratController::class, 'mailbox'])->name('mailbox');
             Route::get('/kelola', [RequestSuratController::class, 'adminIndex'])->name('admin-index');
             Route::get('/kelola/index', [RequestSuratController::class, 'adminIndex'])->name('index');
             Route::get('/kelola/json', [RequestSuratController::class, 'adminDataTable'])->name('admin-json');
@@ -747,8 +808,82 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
     // MODUL KPI & BALANCED SCORECARD (BSC)
     // =========================================================================
     Route::prefix('kpi')->name('kpi.')->group(function () {
-        // Dashboard KPI
+        // 1. Dashboard KPI
         Route::get('/dashboard', [KpiDashboardController::class, 'index'])->name('dashboard.index');
+
+        // 2. Perencanaan KPI
+        Route::prefix('perencanaan')->name('perencanaan.')->group(function () {
+            Route::get('/', [KpiPerencanaanController::class, 'index'])->name('index');
+            Route::post('/store', [KpiPerencanaanController::class, 'store'])->name('store');
+            Route::get('/{id}', [KpiPerencanaanController::class, 'show'])->name('show');
+            Route::put('/{id}', [KpiPerencanaanController::class, 'update'])->name('update');
+            Route::delete('/{id}', [KpiPerencanaanController::class, 'destroy'])->name('destroy');
+            Route::post('/{id}/toggle-lock', [KpiPerencanaanController::class, 'toggleLock'])->name('toggle-lock');
+            Route::post('/cascade-down', [KpiPerencanaanController::class, 'cascadeDown'])->name('cascade-down');
+            Route::get('/{id}/cascading-pegawai', [KpiPerencanaanController::class, 'getCascadingPegawai'])->name('cascading-pegawai.get');
+            Route::post('/{id}/cascading-pegawai', [KpiPerencanaanController::class, 'saveCascadingPegawai'])->name('cascading-pegawai.save');
+            Route::delete('/cascading-pegawai/{pegawaiIndikatorId}', [KpiPerencanaanController::class, 'deleteCascadingPegawai'])->name('cascading-pegawai.delete');
+        });
+
+        // 3. Input & Realisasi KPI
+        Route::prefix('realisasi')->name('realisasi.')->group(function () {
+            Route::get('/', [KpiRealisasiController::class, 'index'])->name('index');
+            Route::get('/create', [KpiRealisasiController::class, 'create'])->name('create');
+            Route::post('/store', [KpiRealisasiController::class, 'store'])->name('store');
+            Route::get('/{id}/edit', [KpiRealisasiController::class, 'edit'])->name('edit');
+            Route::put('/{id}', [KpiRealisasiController::class, 'update'])->name('update');
+            Route::get('/{id}', [KpiRealisasiController::class, 'show'])->name('show');
+            Route::post('/{id}/store-realisasi', [KpiRealisasiController::class, 'storeRealisasi'])->name('store-realisasi');
+            Route::post('/batch-save', [KpiRealisasiController::class, 'batchSave'])->name('batch-save');
+            Route::get('/{id}/kontributor', [KpiRealisasiController::class, 'getKontributor'])->name('kontributor');
+            Route::post('/{id}/sync-konsolidasi', [KpiRealisasiController::class, 'syncKonsolidasi'])->name('sync-konsolidasi');
+        });
+
+        // 4. Validasi & Persetujuan KPI
+        Route::prefix('approval')->name('approval.')->group(function () {
+            Route::get('/', [KpiApprovalController::class, 'index'])->name('index');
+            Route::get('/{id}/review', [KpiApprovalController::class, 'review'])->name('review');
+            Route::post('/{id}/validate', [KpiApprovalController::class, 'validateSubmission'])->name('validate');
+            Route::post('/{id}/approve', [KpiApprovalController::class, 'approve'])->name('approve');
+            Route::post('/{id}/request-revision', [KpiApprovalController::class, 'requestRevision'])->name('request-revision');
+            Route::post('/{id}/reject', [KpiApprovalController::class, 'reject'])->name('reject');
+        });
+
+        // 5. Monitoring & Evaluasi Realisasi KPI
+        Route::prefix('monitoring')->name('monitoring.')->group(function () {
+            Route::get('/', [KpiMonitoringController::class, 'index'])->name('index');
+            Route::get('/json', [KpiMonitoringController::class, 'dataTable'])->name('json');
+            Route::get('/{id}/rtl', [KpiMonitoringController::class, 'getRtlDetail'])->name('rtl-detail');
+            Route::post('/{id}/rtl', [KpiMonitoringController::class, 'saveRtl'])->name('save-rtl');
+            Route::post('/close-monev', [KpiMonitoringController::class, 'closeMonev'])->name('close-monev');
+            Route::post('/{id}/realisasi', [KpiMonitoringController::class, 'updateRealisasi'])->name('update-realisasi');
+        });
+
+        // 6. Laporan KPI
+        Route::prefix('laporan')->name('laporan.')->group(function () {
+            Route::get('/', [KpiLaporanController::class, 'index'])->name('index');
+            Route::get('/export-excel', [KpiLaporanController::class, 'exportExcel'])->name('export-excel');
+            Route::get('/export-csv', [KpiLaporanController::class, 'exportCsv'])->name('export-csv');
+        });
+
+        // 7. KPI Individu (KPI Saya & KPI Pegawai)
+        Route::prefix('individu')->name('individu.')->group(function () {
+            // KPI Saya (Pegawai)
+            Route::prefix('saya')->name('saya.')->group(function () {
+                Route::get('/', [KpiIndividuSayaController::class, 'index'])->name('index');
+                Route::post('/store-realisasi', [KpiIndividuSayaController::class, 'storeRealisasi'])->name('store-realisasi');
+                Route::get('/{id}/detail', [KpiIndividuSayaController::class, 'detail'])->name('detail');
+            });
+
+            // KPI Pegawai (Monitoring Bawahan)
+            Route::prefix('pegawai')->name('pegawai.')->group(function () {
+                Route::get('/', [KpiIndividuPegawaiController::class, 'index'])->name('index');
+                Route::get('/{pegawaiId}/indicators', [KpiIndividuPegawaiController::class, 'getIndicators'])->name('indicators');
+                Route::get('/indicator/{id}', [KpiIndividuPegawaiController::class, 'getIndicatorDetail'])->name('indicator-detail');
+                Route::post('/{id}/approve', [KpiIndividuPegawaiController::class, 'approve'])->name('approve');
+                Route::post('/{id}/revision', [KpiIndividuPegawaiController::class, 'revision'])->name('revision');
+            });
+        });
 
         // Periode Penilaian KPI
         Route::prefix('periode')->name('periode.')->group(function () {
@@ -783,7 +918,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
             Route::delete('/{id}', [KpiMasterPerspektifController::class, 'destroy'])->name('destroy');
         });
 
-        // Cascading KPI Unit Kerja
+        // Cascading KPI Unit Kerja (Backward Compatibility alias)
         Route::prefix('cascading')->name('cascading.')->group(function () {
             Route::get('/', [KpiCascadingController::class, 'index'])->name('index');
             Route::get('/json', [KpiCascadingController::class, 'dataTable'])->name('json');
@@ -794,13 +929,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
             Route::put('/{id}', [KpiCascadingController::class, 'update'])->name('update');
             Route::post('/{id}/realisasi', [KpiCascadingController::class, 'updateRealisasi'])->name('update-realisasi');
             Route::delete('/{id}', [KpiCascadingController::class, 'destroy'])->name('destroy');
-        });
-
-        // Monitoring & Evaluasi Realisasi KPI
-        Route::prefix('monitoring')->name('monitoring.')->group(function () {
-            Route::get('/', [KpiMonitoringController::class, 'index'])->name('index');
-            Route::get('/json', [KpiMonitoringController::class, 'dataTable'])->name('json');
-            Route::post('/{id}/realisasi', [KpiMonitoringController::class, 'updateRealisasi'])->name('update-realisasi');
         });
     });
 
@@ -859,14 +987,46 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
     // ==========================================
     // 11. TRAINING & KOMPETENSI SDM
     // ==========================================
+    // 11.1. Training Needs Analysis (TNA)
+    Route::prefix('training-tna')->name('training-tna.')->group(function () {
+        Route::get('/', [TrainingTnaController::class, 'index'])->name('index');
+        Route::get('/datatable', [TrainingTnaController::class, 'datatable'])->name('datatable');
+        Route::post('/', [TrainingTnaController::class, 'store'])->name('store');
+        Route::get('/{id}', [TrainingTnaController::class, 'show'])->name('show');
+        Route::put('/{id}', [TrainingTnaController::class, 'update'])->name('update');
+        Route::post('/{id}/verify', [TrainingTnaController::class, 'verify'])->name('verify');
+        Route::delete('/{id}', [TrainingTnaController::class, 'destroy'])->name('destroy');
+    });
+
+    // 11.2. Training Plan & Budget
+    Route::prefix('training-plan')->name('training-plan.')->group(function () {
+        Route::get('/', [TrainingPlanController::class, 'index'])->name('index');
+        Route::get('/datatable', [TrainingPlanController::class, 'datatable'])->name('datatable');
+        Route::post('/', [TrainingPlanController::class, 'store'])->name('store');
+        Route::get('/{id}', [TrainingPlanController::class, 'show'])->name('show');
+        Route::put('/{id}', [TrainingPlanController::class, 'update'])->name('update');
+        Route::post('/{id}/approve', [TrainingPlanController::class, 'approve'])->name('approve');
+        Route::delete('/{id}', [TrainingPlanController::class, 'destroy'])->name('destroy');
+    });
+
+    // 11.3. Kegiatan Pelatihan (Existing Training)
     Route::prefix('training')->name('training.')->group(function () {
         Route::get('/', [TrainingController::class, 'index'])->name('index');
         Route::post('/', [TrainingController::class, 'store'])->name('store');
         Route::get('/{id}', [TrainingController::class, 'show'])->name('show');
+        Route::get('/{id}/edit-data', [TrainingController::class, 'editData'])->name('edit-data');
+        Route::put('/{id}', [TrainingController::class, 'update'])->name('update');
         Route::post('/{id}/peserta', [TrainingController::class, 'addPeserta'])->name('add-peserta');
         Route::put('/peserta/{pesertaId}/absensi', [TrainingController::class, 'updateAbsensi'])->name('update-absensi');
         Route::delete('/peserta/{pesertaId}', [TrainingController::class, 'removePeserta'])->name('remove-peserta');
         Route::delete('/{id}', [TrainingController::class, 'destroy'])->name('destroy');
+    });
+
+    // 11.4. Laporan Konsolidasi & Realisasi RKAT Pelatihan
+    Route::prefix('training-laporan')->name('training-laporan.')->group(function () {
+        Route::get('/', [TrainingLaporanController::class, 'index'])->name('index');
+        Route::get('/export-excel', [TrainingLaporanController::class, 'exportExcel'])->name('export-excel');
+        Route::get('/export-pdf', [TrainingLaporanController::class, 'exportPdf'])->name('export-pdf');
     });
 
     // ==========================================
@@ -882,11 +1042,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
             Route::post('/submit', [SurveyController::class, 'submitLayanan'])->name('submit');
         });
 
-        // 1.b. Survey Kepuasan Pelatihan & Upload Sertifikat
+        // 1.b. Evaluasi Pelatihan (Level 1, Level 2, Level 3)
         Route::prefix('pelatihan')->name('pelatihan.')->group(function () {
             Route::get('/', [SurveyController::class, 'pelatihanIndex'])->name('index');
             Route::get('/form/{pesertaId}', [SurveyController::class, 'pelatihanForm'])->name('form');
             Route::post('/form/{pesertaId}', [SurveyController::class, 'pelatihanSubmit'])->name('submit');
+            Route::post('/peserta/{pesertaId}/learning-score', [SurveyController::class, 'updateLearningScore'])->name('update-learning');
+            Route::get('/peserta/{pesertaId}/evaluasi-atasan', [SurveyController::class, 'getEvaluasiAtasan'])->name('evaluasi-atasan.get');
+            Route::post('/peserta/{pesertaId}/evaluasi-atasan', [SurveyController::class, 'submitEvaluasiAtasan'])->name('evaluasi-atasan.submit');
         });
 
         // 1.c. Hasil & Analisis Survei (Renstra Style)
@@ -989,6 +1152,68 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
 
         // 8. Laporan RKAT
         Route::get('/laporan', [RkatLaporanController::class, 'index'])->name('laporan.index');
+    });
+
+    // ==============================================================
+    // TAHAP 4: KERUMAHTANGGAAN (GENERAL AFFAIR & MASTER DATA)
+    // ==============================================================
+    // 1. Master Ruangan
+    Route::prefix('master-ruangan')->name('master-ruangan.')->group(function () {
+        Route::get('/', [MasterRuanganController::class, 'index'])->name('index');
+        Route::get('/datatable', [MasterRuanganController::class, 'datatable'])->name('datatable');
+        Route::post('/', [MasterRuanganController::class, 'store'])->name('store');
+        Route::get('/{id}', [MasterRuanganController::class, 'show'])->name('show');
+        Route::put('/{id}', [MasterRuanganController::class, 'update'])->name('update');
+        Route::delete('/{id}', [MasterRuanganController::class, 'destroy'])->name('destroy');
+    });
+
+    // 2. Master Armada
+    Route::prefix('master-armada')->name('master-armada.')->group(function () {
+        Route::get('/', [MasterArmadaController::class, 'index'])->name('index');
+        Route::get('/datatable', [MasterArmadaController::class, 'datatable'])->name('datatable');
+        Route::post('/', [MasterArmadaController::class, 'store'])->name('store');
+        Route::get('/{id}', [MasterArmadaController::class, 'show'])->name('show');
+        Route::put('/{id}', [MasterArmadaController::class, 'update'])->name('update');
+        Route::delete('/{id}', [MasterArmadaController::class, 'destroy'])->name('destroy');
+    });
+
+    // 3. Peminjaman Ruangan (General Affair)
+    Route::prefix('peminjaman-ruangan')->name('peminjaman-ruangan.')->group(function () {
+        Route::get('/', [PeminjamanRuanganController::class, 'index'])->name('index');
+        Route::get('/schedule-matrix', [PeminjamanRuanganController::class, 'getScheduleMatrix'])->name('schedule-matrix');
+        Route::get('/datatable', [PeminjamanRuanganController::class, 'datatable'])->name('datatable');
+        Route::post('/', [PeminjamanRuanganController::class, 'store'])->name('store');
+        Route::get('/check-collision', [PeminjamanRuanganController::class, 'checkCollision'])->name('check-collision');
+        Route::get('/{id}', [PeminjamanRuanganController::class, 'show'])->name('show');
+        Route::post('/{id}/approve', [PeminjamanRuanganController::class, 'approve'])->name('approve');
+        Route::post('/{id}/reject', [PeminjamanRuanganController::class, 'reject'])->name('reject');
+        Route::post('/{id}/complete', [PeminjamanRuanganController::class, 'markCompleted'])->name('complete');
+    });
+
+    // 4. Peminjaman Armada (General Affair)
+    Route::prefix('peminjaman-armada')->name('peminjaman-armada.')->group(function () {
+        Route::get('/', [PeminjamanArmadaController::class, 'index'])->name('index');
+        Route::get('/schedule-matrix', [PeminjamanArmadaController::class, 'getScheduleMatrix'])->name('schedule-matrix');
+        Route::get('/datatable', [PeminjamanArmadaController::class, 'datatable'])->name('datatable');
+        Route::post('/', [PeminjamanArmadaController::class, 'store'])->name('store');
+        Route::get('/check-availability', [PeminjamanArmadaController::class, 'checkAvailability'])->name('check-availability');
+        Route::get('/{id}', [PeminjamanArmadaController::class, 'show'])->name('show');
+        Route::post('/{id}/approve', [PeminjamanArmadaController::class, 'approve'])->name('approve');
+        Route::post('/{id}/reject', [PeminjamanArmadaController::class, 'reject'])->name('reject');
+        Route::post('/{id}/depart', [PeminjamanArmadaController::class, 'markDeparted'])->name('depart');
+        Route::post('/{id}/complete', [PeminjamanArmadaController::class, 'markCompleted'])->name('complete');
+    });
+
+    // 5. Approval Peminjaman Ruangan (Grup Approval)
+    Route::prefix('approval-ruangan')->name('approval-ruangan.')->group(function () {
+        Route::get('/', [ApprovalRuanganController::class, 'index'])->name('index');
+        Route::get('/datatable', [ApprovalRuanganController::class, 'datatable'])->name('datatable');
+    });
+
+    // 6. Approval Peminjaman Armada (Grup Approval)
+    Route::prefix('approval-armada')->name('approval-armada.')->group(function () {
+        Route::get('/', [ApprovalArmadaController::class, 'index'])->name('index');
+        Route::get('/datatable', [ApprovalArmadaController::class, 'datatable'])->name('datatable');
     });
 });
 

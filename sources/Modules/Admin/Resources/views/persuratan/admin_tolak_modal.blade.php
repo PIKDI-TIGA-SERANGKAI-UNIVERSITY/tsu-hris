@@ -1,5 +1,5 @@
 <div class="modal-header bg-danger text-white">
-    <h5 class="modal-title font-weight-bold">
+    <h5 class="modal-title font-weight-bold text-white" style="color: #ffffff !important;">
         <i class="fas fa-times-circle mr-2"></i> Tolak Permohonan Surat: {{ $surat->nomor_tiket }}
     </h5>
     <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">

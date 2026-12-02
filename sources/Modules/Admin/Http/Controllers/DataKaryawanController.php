@@ -25,6 +25,7 @@ use App\Models\LemburKaryawan;
 use App\Models\MasterJenisDokumen;
 use App\Models\KaryawanDokumenBerkas;
 use App\Models\RiwayatPerubahanData;
+use App\Models\TrainingPeserta;
 
 use App\Traits\ApiResponseTrait;
 
@@ -1043,7 +1044,15 @@ class DataKaryawanController extends MiddlewareController
             ->latest()
             ->get();
 
-        return view('admin::data-karyawan.riwayat_modal', compact('karyawan', 'riwayats', 'perubahanDatas'));
+        // Riwayat Pelatihan & Portofolio Sertifikat (Tahap 4)
+        $riwayatPelatihan = TrainingPeserta::with(['training.trainingPlan', 'surveyResponse', 'evaluasiAtasan'])
+            ->where('karyawan_id', $id)
+            ->join('trainings', 'training_pesertas.training_id', '=', 'trainings.id')
+            ->orderBy('trainings.tanggal_mulai', 'desc')
+            ->select('training_pesertas.*')
+            ->get();
+
+        return view('admin::data-karyawan.riwayat_modal', compact('karyawan', 'riwayats', 'perubahanDatas', 'riwayatPelatihan'));
     }
 
     /**

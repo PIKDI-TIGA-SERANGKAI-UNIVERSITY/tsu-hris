@@ -16,6 +16,8 @@ class KpiUnitIndikator extends Model
         'master_unit_id',
         'pegawai_id',
         'master_indikator_id',
+        'level_kpi',
+        'sasaran_strategis',
         'parent_unit_indikator_id',
         'jenis_cascading',
         'formula_pengukuran',
@@ -23,10 +25,39 @@ class KpiUnitIndikator extends Model
         'target_label',
         'satuan',
         'bobot',
+        'target_terkunci',
         'target_2026',
         'target_2027',
         'target_2028',
         'target_2029',
+        'target_q1',
+        'realisasi_q1',
+        'capaian_q1',
+        'skor_q1',
+        'file_bukti_q1',
+        'catatan_q1',
+        'status_q1',
+        'target_q2',
+        'realisasi_q2',
+        'capaian_q2',
+        'skor_q2',
+        'file_bukti_q2',
+        'catatan_q2',
+        'status_q2',
+        'target_q3',
+        'realisasi_q3',
+        'capaian_q3',
+        'skor_q3',
+        'file_bukti_q3',
+        'catatan_q3',
+        'status_q3',
+        'target_q4',
+        'realisasi_q4',
+        'capaian_q4',
+        'skor_q4',
+        'file_bukti_q4',
+        'catatan_q4',
+        'status_q4',
         'keterkaitan_iku',
         'sumber_data',
         'pic_data',
@@ -40,16 +71,52 @@ class KpiUnitIndikator extends Model
         'rencana_tindak_lanjut',
         'file_bukti',
         'status_monev',
+        'status_approval',
+        'validator_id',
+        'validated_at',
+        'catatan_validasi',
+        'approver_id',
+        'approved_at',
+        'catatan_approval',
+        'status_kinerja',
+        'status_rtl',
+        'target_selesai_rtl',
+        'evaluasi_monev',
+        'penyebab_gap',
+        'rencana_aksi',
+        'pic_rtl',
+        'timeline_rtl',
         'urutan',
         'keterangan',
     ];
 
     protected $casts = [
-        'target_angka'    => 'float',
-        'bobot'           => 'float',
-        'realisasi_angka' => 'float',
-        'capaian_persen'  => 'float',
-        'skor'            => 'float',
+        'timeline_rtl'       => 'array',
+        'target_angka'       => 'float',
+        'bobot'              => 'float',
+        'target_terkunci'    => 'boolean',
+        'realisasi_angka'    => 'float',
+        'capaian_persen'     => 'float',
+        'skor'               => 'float',
+        'target_q1'          => 'float',
+        'realisasi_q1'       => 'float',
+        'capaian_q1'         => 'float',
+        'skor_q1'            => 'float',
+        'target_q2'          => 'float',
+        'realisasi_q2'       => 'float',
+        'capaian_q2'         => 'float',
+        'skor_q2'            => 'float',
+        'target_q3'          => 'float',
+        'realisasi_q3'       => 'float',
+        'capaian_q3'         => 'float',
+        'skor_q3'            => 'float',
+        'target_q4'          => 'float',
+        'realisasi_q4'       => 'float',
+        'capaian_q4'         => 'float',
+        'skor_q4'            => 'float',
+        'validated_at'       => 'datetime',
+        'approved_at'        => 'datetime',
+        'target_selesai_rtl' => 'date',
     ];
 
     protected $appends = [
@@ -86,6 +153,44 @@ class KpiUnitIndikator extends Model
     public function childUnitIndikators()
     {
         return $this->hasMany(self::class, 'parent_unit_indikator_id', 'id');
+    }
+
+    public function validator()
+    {
+        return $this->belongsTo(User::class, 'validator_id', 'id');
+    }
+
+    public function approver()
+    {
+        return $this->belongsTo(User::class, 'approver_id', 'id');
+    }
+
+    public function approvalHistories()
+    {
+        return $this->hasMany(KpiApprovalHistory::class, 'kpi_unit_indikator_id', 'id')->orderBy('created_at', 'desc');
+    }
+
+    public function kpiPegawaiIndikators()
+    {
+        return $this->hasMany(KpiPegawaiIndikator::class, 'kpi_unit_indikator_id', 'id');
+    }
+
+    /**
+     * Hitung total realisasi terverifikasi dari pegawai yang di-cascade
+     */
+    public function getRealisasiKonsolidasiPegawaiAttribute(): float
+    {
+        $verified = $this->kpiPegawaiIndikators->whereIn('status_approval', ['verified', 'approved']);
+        if ($verified->isEmpty()) {
+            return 0.0;
+        }
+
+        $satuan = strtolower($this->satuan ?? '');
+        if (str_contains($satuan, '%') || str_contains($satuan, 'persen') || str_contains($satuan, 'indeks') || str_contains($satuan, 'skor')) {
+            return round($verified->avg('realisasi_angka') ?? 0, 2);
+        }
+
+        return round($verified->sum('realisasi_angka') ?? 0, 2);
     }
 
     public function getJenisCascadingBadgeAttribute(): string
