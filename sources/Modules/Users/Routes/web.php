@@ -26,6 +26,8 @@ use Modules\Users\Http\Controllers\UserProfileController;
 
 Route::prefix('users')->name('users.')->middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/info-karyawan', fn() => redirect()->route('admin.info-karyawan.index'))->name('info-karyawan.index');
+    Route::get('/slip-karyawan', fn() => redirect()->route('admin.slip-karyawan.index'))->name('slip-karyawan.index');
 
     // User
     Route::middleware(['permission:users:user:view'])->group(function() {
@@ -80,6 +82,7 @@ Route::prefix('users')->name('users.')->middleware(['auth'])->group(function () 
     Route::prefix('surat-tugas')->name('surat-tugas.')->group(function () {
         Route::get('/', [\Modules\Users\Http\Controllers\SelfService\SuratTugasUserController::class, 'index'])->name('index');
         Route::get('/json', [\Modules\Users\Http\Controllers\SelfService\SuratTugasUserController::class, 'datatable'])->name('json');
+        Route::post('/store', [\Modules\Users\Http\Controllers\SelfService\SuratTugasUserController::class, 'store'])->name('store');
         Route::get('/{id}/download-berkas', [\Modules\Users\Http\Controllers\SelfService\SuratTugasUserController::class, 'downloadBerkas'])->name('download-berkas');
     });
 

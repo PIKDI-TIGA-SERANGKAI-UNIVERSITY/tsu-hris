@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\DataDosenTendik;
 use App\Models\RiwayatPerubahanData;
+use App\Models\TrainingPeserta;
 use App\Notifications\PerubahanDataDiajukanNotification;
 use Illuminate\Http\Request;
 use App\Services\TsuErrorHandlerService;
@@ -60,6 +61,16 @@ class UserProfileController extends Controller
             ? RiwayatPerubahanData::with('reviewer')->where('data_dosen_tendik_id', $karyawan->id)->latest()->get()
             : collect();
 
+        // Riwayat Pelatihan & Sertifikasi Pegawai (Tahap 4)
+        $riwayatPelatihan = $karyawan
+            ? TrainingPeserta::with(['training.trainingPlan', 'surveyResponse', 'evaluasiAtasan'])
+                ->where('karyawan_id', $karyawan->id)
+                ->join('trainings', 'training_pesertas.training_id', '=', 'trainings.id')
+                ->orderBy('trainings.tanggal_mulai', 'desc')
+                ->select('training_pesertas.*')
+                ->get()
+            : collect();
+
         return view('users::profile.index', compact(
             'user',
             'title',
@@ -70,7 +81,8 @@ class UserProfileController extends Controller
             'unitKerja',
             'accountStatus',
             'karyawan',
-            'riwayatPerubahan'
+            'riwayatPerubahan',
+            'riwayatPelatihan'
         ));
     }
 

@@ -162,6 +162,147 @@
     .fc .fc-daygrid-day-frame {
         min-height: 52px !important;
     }
+
+    /* Stat Cards Atas Kalender */
+    .dash-stat-card {
+        border-radius: 12px;
+        background: #ffffff;
+        border: 1px solid rgba(226, 232, 240, 0.9);
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        padding: 1rem 1.15rem;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        display: flex;
+        align-items: center;
+        height: 100%;
+    }
+    .dash-stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+    .dash-stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+        margin-right: 0.9rem;
+    }
+    .dash-stat-icon--blue {
+        background: #e0f2fe;
+        color: #0284c7;
+    }
+    .dash-stat-icon--green {
+        background: #dcfce7;
+        color: #16a34a;
+    }
+    .dash-stat-icon--purple {
+        background: #f3e8ff;
+        color: #9333ea;
+    }
+    .dash-stat-icon--red {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+    .dash-stat-title {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #64748b;
+        text-transform: capitalize;
+        margin-bottom: 2px;
+        line-height: 1.2;
+    }
+    .dash-stat-value {
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.15;
+    }
+    .dash-stat-subtext {
+        font-size: 0.72rem;
+        color: #64748b;
+        margin-top: 3px;
+        line-height: 1.25;
+    }
+
+    /* Welcome Campus Banner */
+    @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap');
+
+    .tsu-welcome-banner {
+        position: relative;
+        background: linear-gradient(100deg, #e0f2fe 0%, #eff6ff 28%, #ffffff 58%, #e0f2fe 100%);
+        border: 1px solid #bae6fd;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 4px 18px rgba(2, 132, 199, 0.07);
+        min-height: 96px;
+        display: flex;
+        align-items: center;
+        padding: 1.15rem 1.8rem;
+    }
+    .tsu-welcome-banner__img-bg {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-35%);
+        height: 100%;
+        width: auto;
+        min-width: 480px;
+        max-width: 640px;
+        object-fit: cover;
+        object-position: center 32%;
+        opacity: 0.92;
+        pointer-events: none;
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%);
+        z-index: 1;
+    }
+    .tsu-welcome-banner__content {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .tsu-welcome-banner__greeting {
+        color: #0c4a6e;
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+        margin-bottom: 3px;
+        line-height: 1.25;
+    }
+    .tsu-welcome-banner__sub {
+        color: #475569;
+        font-size: 0.88rem;
+        font-weight: 500;
+        margin-bottom: 0;
+    }
+    .tsu-welcome-banner__quote-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: right;
+    }
+    .tsu-welcome-banner__quote {
+        font-family: 'Caveat', 'Segoe Print', cursive, sans-serif;
+        font-size: 1.22rem;
+        line-height: 1.15;
+        color: #0284c7;
+        font-weight: 700;
+        text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8);
+    }
+    .tsu-welcome-banner__quote-icon {
+        color: #0284c7;
+        opacity: 0.9;
+        flex-shrink: 0;
+    }
 </style>
 @endsection
 
@@ -224,6 +365,127 @@
                     </a>
                 </div>
             @endif
+
+            @php
+                $hour = (int) date('H');
+                if ($hour >= 4 && $hour < 11) {
+                    $salam = 'Selamat pagi';
+                } elseif ($hour >= 11 && $hour < 15) {
+                    $salam = 'Selamat siang';
+                } elseif ($hour >= 15 && $hour < 18) {
+                    $salam = 'Selamat sore';
+                } else {
+                    $salam = 'Selamat malam';
+                }
+                $userName = Auth::user()->name ?? 'Siti Nur\'ayati';
+            @endphp
+
+            <!-- WELCOME BANNER KAMPUS TSU -->
+            <div class="tsu-welcome-banner mb-4">
+                <img src="{{ asset('public/assetsku/img/tsu_kampus_bg.jpg') }}" alt="Gedung Kampus TSU" class="tsu-welcome-banner__img-bg">
+                <div class="tsu-welcome-banner__content">
+                    <div>
+                        <div class="tsu-welcome-banner__greeting">
+                            {{ $salam }}, {{ $userName }} 👋
+                        </div>
+                        <p class="tsu-welcome-banner__sub">
+                            Kelola SDM TSU dengan lebih mudah, transparan, dan terintegrasi.
+                        </p>
+                    </div>
+                    <div class="tsu-welcome-banner__quote-wrap d-none d-md-flex">
+                        <div class="tsu-welcome-banner__quote" style="display: none;">
+                            <div>Bersama Membangun</div>
+                            <div>SDM Unggul untuk</div>
+                            <div>Universitas Mandiri</div>
+                        </div>
+                        <div class="tsu-welcome-banner__quote-icon" style="display: none;">
+                            <svg width="24" height="38" viewBox="0 0 24 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 2C12 2 15 12 15 18C15 22 13 25 12 28C11 25 9 22 9 18C9 12 12 2 12 2Z" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M12 28V36M12 36L8 31M12 36L16 31" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 STAT CARDS SUMMARY DI ATAS KALENDER (SESUAI REVISI 3.0) -->
+            <div class="row mb-4">
+                <!-- Card 1: Total Pegawai -->
+                <div class="col-xl-3 col-md-6 col-12 mb-3 mb-xl-0">
+                    <div class="dash-stat-card">
+                        <div class="dash-stat-icon dash-stat-icon--blue">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="dash-stat-title">Total Pegawai</div>
+                            <div class="dash-stat-value">{{ number_format($statPegawai['total'] ?? 0, 0, ',', '.') }}</div>
+                            <div class="dash-stat-subtext text-truncate" title="Dosen: {{ $statPegawai['dosen'] ?? 0 }} ({{ $statPegawai['dosen_tetap'] ?? 0 }} Tetap, {{ $statPegawai['dosen_tdk_tetap'] ?? 0 }} Tidak Tetap) | Tendik: {{ $statPegawai['tendik'] ?? 0 }} ({{ $statPegawai['tendik_tetap'] ?? 0 }} Tetap, {{ $statPegawai['tendik_tdk_tetap'] ?? 0 }} Tidak Tetap)">
+                                <strong>Dosen: {{ $statPegawai['dosen'] ?? 0 }}</strong> ({{ $statPegawai['dosen_tetap'] ?? 0 }} Tetap, {{ $statPegawai['dosen_tdk_tetap'] ?? 0 }} Tdk Tetap)<br>
+                                <strong>Tendik: {{ $statPegawai['tendik'] ?? 0 }}</strong> ({{ $statPegawai['tendik_tetap'] ?? 0 }} Tetap, {{ $statPegawai['tendik_tdk_tetap'] ?? 0 }} Tdk Tetap)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Pegawai Aktif -->
+                <div class="col-xl-3 col-md-6 col-12 mb-3 mb-xl-0">
+                    <div class="dash-stat-card">
+                        <div class="dash-stat-icon dash-stat-icon--green">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="dash-stat-title">Pegawai Aktif</div>
+                            <div class="dash-stat-value text-success">{{ number_format($statPegawai['aktif'] ?? 0, 0, ',', '.') }}</div>
+                            <div class="dash-stat-subtext text-truncate" title="Dosen Aktif: {{ $statPegawai['dosen_aktif'] ?? 0 }} | Tendik Aktif: {{ $statPegawai['tendik_aktif'] ?? 0 }} ({{ $statPegawai['non_aktif'] ?? 0 }} Non-Aktif)">
+                                <span class="text-success font-weight-bold">{{ $statPegawai['dosen_aktif'] ?? 0 }} Dosen</span> | <span class="text-info font-weight-bold">{{ $statPegawai['tendik_aktif'] ?? 0 }} Tendik</span><br>
+                                <span class="text-muted"><i class="fas fa-info-circle mr-1"></i>{{ $statPegawai['non_aktif'] ?? 0 }} Non-Aktif</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Proses Rekrutmen -->
+                <div class="col-xl-3 col-md-6 col-12 mb-3 mb-md-0">
+                    <div class="dash-stat-card">
+                        <div class="dash-stat-icon dash-stat-icon--purple">
+                            <i class="fas fa-user-plus"></i>
+                        </div>
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="dash-stat-title">Proses Rekrutmen</div>
+                            <div class="py-1">
+                                <span class="badge badge-warning text-dark px-2 py-1" style="font-size: 0.76rem; font-weight: 700; border-radius: 6px;">
+                                    <i class="fas fa-tools mr-1"></i> Sedang Dalam Pengerjaan
+                                </span>
+                            </div>
+                            <div class="dash-stat-subtext text-muted text-truncate" title="Modul rekrutmen dalam tahap pengembangan">
+                                Modul rekrutmen sedang dikembangkan
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Cuti Hari Ini -->
+                <div class="col-xl-3 col-md-6 col-12">
+                    <div class="dash-stat-card">
+                        <div class="dash-stat-icon dash-stat-icon--red">
+                            <i class="fas fa-umbrella-beach"></i>
+                        </div>
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="dash-stat-title">Cuti Hari Ini</div>
+                            <div class="dash-stat-value {{ ($statPegawai['cuti_hari_ini'] ?? 0) > 0 ? 'text-danger' : 'text-dark' }}">
+                                {{ number_format($statPegawai['cuti_hari_ini'] ?? 0, 0, ',', '.') }}
+                            </div>
+                            <div class="dash-stat-subtext text-truncate">
+                                @if(($statPegawai['cuti_hari_ini'] ?? 0) > 0)
+                                    <span class="text-danger font-weight-bold">{{ $statPegawai['cuti_tahunan'] ?? 0 }} Cuti Tahunan | {{ $statPegawai['cuti_sakit'] ?? 0 }} Cuti Sakit</span>
+                                @else
+                                    <span class="text-muted"><i class="fas fa-check-circle text-success mr-1"></i>Semua pegawai bertugas</span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <div class="row">
 

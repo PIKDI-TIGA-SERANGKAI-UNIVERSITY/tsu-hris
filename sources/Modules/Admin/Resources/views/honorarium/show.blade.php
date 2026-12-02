@@ -2,6 +2,31 @@
 
 @section('content')
     <style>
+        /* Modal Scrollable Fix */
+        .modal-dialog-scrollable .modal-content {
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .modal-dialog-scrollable .modal-content > form {
+            display: flex;
+            flex-direction: column;
+            max-height: 88vh;
+            height: 100%;
+            overflow: hidden;
+            margin-bottom: 0;
+        }
+        .modal-dialog-scrollable .modal-body {
+            overflow-y: auto !important;
+            max-height: calc(88vh - 140px);
+            flex: 1 1 auto;
+        }
+        .modal-dialog-scrollable .modal-header,
+        .modal-dialog-scrollable .modal-footer {
+            flex-shrink: 0;
+        }
+
         #table-honorarium-dosen td.text-nowrap, #table-honorarium-dosen th.text-nowrap {
             white-space: nowrap !important;
         }
@@ -700,7 +725,7 @@
                         </div>
                         <div class="modal-footer bg-light">
                             <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
-                            <button type="submit" class="btn btn-success btn-sm font-weight-bold" id="btnSubmitAddDosen" disabled>
+                            <button type="submit" class="btn btn-success btn-sm font-weight-bold" id="btnSubmitAddDosen">
                                 <i class="fas fa-save mr-1"></i> Simpan Dosen Penerima
                             </button>
                         </div>
@@ -716,8 +741,8 @@
             <div class="modal-content border-0 shadow">
                 <form id="formEditHonor" method="POST">
                     @csrf
-                    <div class="modal-header bg-warning text-dark">
-                        <h5 class="modal-title font-weight-bold">
+                    <div class="modal-header bg-warning text-dark py-2">
+                        <h5 class="modal-title font-weight-bold" style="font-size: 1.1rem;">
                             <i class="fas fa-edit mr-2"></i> Edit Komponen Honorarium: <span id="editModalDosenTitle">-</span>
                         </h5>
                         <button type="button" class="close text-dark" data-dismiss="modal" aria-label="Close">
@@ -725,6 +750,29 @@
                         </button>
                     </div>
                     <div class="modal-body p-4">
+                        {{-- Header Info Badge Dosen & Master Tarif --}}
+                        <div class="card bg-light border p-2 mb-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center">
+                                <div>
+                                    <div class="font-weight-bold text-dark" style="font-size: 1.05rem;" id="edit_info_nama">-</div>
+                                    <div class="small text-muted">
+                                        <span>NIP/NIDN: <strong id="edit_info_nip" class="text-dark">-</strong></span> &bull; 
+                                        <span>Unit/Prodi: <strong id="edit_info_unit" class="text-dark">-</strong></span> &bull; 
+                                        <span>Rekening: <strong id="edit_info_bank" class="text-dark">-</strong> (<span id="edit_info_norek">-</span>)</span>
+                                    </div>
+                                </div>
+                                <div class="text-right mt-2 mt-md-0">
+                                    <span class="badge badge-info px-2 py-1 font-weight-bold" id="edit_info_jafung" style="font-size: 8.5pt;">JFA: -</span>
+                                    <div class="small text-muted mt-1" id="edit_info_master_tarif_pills">
+                                        <span class="badge badge-secondary" title="Tarif SKS Lebih">SKS: <strong id="edit_badge_tarif_sks">Rp 0</strong></span>
+                                        <span class="badge badge-secondary" title="Tarif Bimbingan TA">Bimb. TA: <strong id="edit_badge_tarif_bimbingan">Rp 0</strong></span>
+                                        <span class="badge badge-secondary" title="Tarif Penguji Sidang TA">Uji TA: <strong id="edit_badge_tarif_penguji">Rp 0</strong></span>
+                                        <span class="badge badge-secondary" title="Tarif Kerja Praktik">KP: <strong id="edit_badge_tarif_kp">Rp 0</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <ul class="nav nav-pills mb-3 bg-light p-2 rounded border" id="editHonorTabs" role="tablist">
                             <li class="nav-item">
                                 <a class="nav-link active font-weight-bold py-1 px-3" id="tab-edit-8a" data-toggle="pill" href="#pane-edit-8a" role="tab">
@@ -766,80 +814,178 @@
                                     </div>
                                     <div class="col-md-3">
                                         <div class="form-group mb-2">
-                                            <label class="font-weight-bold small text-muted">Total SKS (Wajib: 12)</label>
+                                            <label class="font-weight-bold small text-muted">Total SKS (Hitung Otomatis)</label>
                                             <input type="text" id="edit_total_sks" class="form-control form-control-sm bg-light" value="0" readonly>
                                         </div>
                                     </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group mb-2">
+                                            <label class="font-weight-bold small text-muted">SKS Wajib</label>
+                                            <input type="number" step="0.5" name="sks_wajib" id="edit_sks_wajib" class="form-control form-control-sm bg-light" value="12" readonly>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
                                     <div class="col-md-3">
                                         <div class="form-group mb-2">
                                             <label class="font-weight-bold small text-success">SKS Lebih (Terhitung)</label>
                                             <input type="text" id="edit_sks_lebih" class="form-control form-control-sm bg-light font-weight-bold text-success" value="0" readonly>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="row mt-2">
-                                    <div class="col-md-4">
+                                    <div class="col-md-3">
+                                        <div class="form-group mb-2">
+                                            <label class="font-weight-bold small">Jabatan Fungsional (JFA)</label>
+                                            <input type="text" id="edit_sks_jafung" class="form-control form-control-sm bg-light text-muted" value="-" readonly>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
                                         <div class="form-group mb-2">
                                             <label class="font-weight-bold small">Tarif per SKS (Rp)</label>
                                             <input type="number" name="tarif_sks" id="edit_tarif_sks" class="form-control form-control-sm calc-edit" value="25000">
                                         </div>
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-md-3">
                                         <div class="form-group mb-2">
-                                            <label class="font-weight-bold small">Alokasi Jumlah Pertemuan</label>
+                                            <label class="font-weight-bold small">Jumlah Pertemuan Bulan Ini</label>
                                             <input type="number" name="jumlah_pertemuan" id="edit_jumlah_pertemuan" class="form-control form-control-sm calc-edit" value="3">
                                         </div>
                                     </div>
-                                    <div class="col-md-4">
-                                        <div class="card bg-light border p-2 mb-0 mt-3 text-right">
-                                            <small class="text-muted font-weight-bold">Subtotal Honor 8A (SKS):</small>
-                                            <h6 class="font-weight-bold text-success mb-0" id="edit_preview_8a">Rp 0</h6>
+                                </div>
+
+                                <div class="alert alert-info py-2 px-3 small my-3 border-0" style="background-color: #e8f4fd; color: #1e429f; border-left: 4px solid #1a56db !important;">
+                                    <i class="fas fa-info-circle mr-1"></i> <strong>Keterangan:</strong> Jumlah pertemuan mengikuti pengaturan SDM untuk periode honorarium ini. Nilai dapat berbeda antarbulan dan tidak ditetapkan permanen oleh sistem.
+                                </div>
+
+                                <div class="card bg-light border p-3 mb-0">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <small class="text-muted d-block font-weight-bold">Rumus Perhitungan:</small>
+                                            <span class="small text-secondary font-italic">SKS Lebih × Tarif × Jumlah Pertemuan</span>
+                                        </div>
+                                        <div class="text-right">
+                                            <small class="text-muted font-weight-bold text-uppercase">Subtotal Honor 8A (Kelebihan SKS):</small>
+                                            <h5 class="font-weight-bold text-success mb-0" id="edit_preview_8a">Rp 0</h5>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            {{-- TAB 8B: Bimbingan & Penguji --}}
+                            {{-- TAB 8B: Bimbingan & Penguji TA / KP --}}
                             <div class="tab-pane fade" id="pane-edit-8b" role="tabpanel">
-                                <div class="row">
-                                    <div class="col-md-4">
-                                        <div class="form-group mb-2">
-                                            <label class="font-weight-bold small">Jml Bimbingan TA/Skripsi (Mhs)</label>
-                                            <input type="number" name="jml_bimbingan_ta" id="edit_jml_bimbingan_ta" class="form-control form-control-sm calc-edit" value="0">
-                                        </div>
-                                        <div class="form-group mb-2">
-                                            <label class="small text-muted">Tarif Bimbingan (Rp/mhs)</label>
-                                            <input type="number" name="tarif_bimbingan_ta" id="edit_tarif_bimbingan_ta" class="form-control form-control-sm calc-edit" value="200000">
+                                <input type="hidden" name="rincian_penugasan_ta_kp" id="edit_rincian_penugasan_ta_kp">
+                                <input type="hidden" name="jml_bimbingan_ta" id="edit_jml_bimbingan_ta" value="0">
+                                <input type="hidden" name="tarif_bimbingan_ta" id="edit_tarif_bimbingan_ta" value="0">
+                                <input type="hidden" name="jml_penguji_ta" id="edit_jml_penguji_ta" value="0">
+                                <input type="hidden" name="tarif_penguji_ta" id="edit_tarif_penguji_ta" value="0">
+                                <input type="hidden" name="jml_kerja_praktek" id="edit_jml_kerja_praktek" value="0">
+                                <input type="hidden" name="tarif_kerja_praktek" id="edit_tarif_kerja_praktek" value="0">
+
+                                {{-- Inner Sub-Tabs for TA and KP --}}
+                                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                                    <ul class="nav nav-pills" id="subTabs8b" role="tablist">
+                                        <li class="nav-item">
+                                            <a class="nav-link active font-weight-bold py-1 px-3" id="subtab-ta" data-toggle="pill" href="#pane-sub-ta" role="tab">
+                                                <i class="fas fa-graduation-cap mr-1"></i> TA / Skripsi <span class="badge badge-light border ml-1" id="badge_count_tab_ta">0</span>
+                                            </a>
+                                        </li>
+                                        <li class="nav-item">
+                                            <a class="nav-link font-weight-bold py-1 px-3 ml-2" id="subtab-kp" data-toggle="pill" href="#pane-sub-kp" role="tab">
+                                                <i class="fas fa-briefcase mr-1"></i> Kerja Praktik (KP) <span class="badge badge-light border ml-1" id="badge_count_tab_kp">0</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                    <div class="mt-2 mt-sm-0">
+                                        <button type="button" class="btn btn-sm btn-primary" id="btnOpenAddPenugasan">
+                                            <i class="fas fa-plus mr-1"></i> Tambah Penugasan
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-success ml-1" id="btnOpenImportPenugasan">
+                                            <i class="fas fa-file-excel mr-1"></i> Impor Excel
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="tab-content" id="subTabs8bContent">
+                                    {{-- Sub-pane TA --}}
+                                    <div class="tab-pane fade show active" id="pane-sub-ta" role="tabpanel">
+                                        <div class="table-responsive border rounded bg-white" style="max-height: 280px; overflow-y: auto;">
+                                            <table class="table table-sm table-striped table-hover mb-0 text-nowrap" style="font-size: 8.5pt;">
+                                                <thead class="thead-light">
+                                                    <tr>
+                                                        <th width="40" class="text-center">No</th>
+                                                        <th>Nama Mahasiswa / NIM</th>
+                                                        <th>Judul TA / Skripsi</th>
+                                                        <th>Peran Dosen</th>
+                                                        <th>Tanggal Penugasan/Sidang</th>
+                                                        <th class="text-right">Tarif</th>
+                                                        <th class="text-right">Honor</th>
+                                                        <th width="70" class="text-center">Aksi</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="tbody_penugasan_ta">
+                                                    <tr>
+                                                        <td colspan="8" class="text-center text-muted py-3">Belum ada penugasan TA / Skripsi untuk dosen ini.</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
                                         </div>
                                     </div>
-                                    <div class="col-md-4">
-                                        <div class="form-group mb-2">
-                                            <label class="font-weight-bold small">Jml Penguji Sidang TA (Mhs)</label>
-                                            <input type="number" name="jml_penguji_ta" id="edit_jml_penguji_ta" class="form-control form-control-sm calc-edit" value="0">
-                                        </div>
-                                        <div class="form-group mb-2">
-                                            <label class="small text-muted">Tarif Penguji (Rp/mhs)</label>
-                                            <input type="number" name="tarif_penguji_ta" id="edit_tarif_penguji_ta" class="form-control form-control-sm calc-edit" value="75000">
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="form-group mb-2">
-                                            <label class="font-weight-bold small">Jml Kerja Praktek / KP (Mhs)</label>
-                                            <input type="number" name="jml_kerja_praktek" id="edit_jml_kerja_praktek" class="form-control form-control-sm calc-edit" value="0">
-                                        </div>
-                                        <div class="form-group mb-2">
-                                            <label class="small text-muted">Tarif KP (Rp/mhs)</label>
-                                            <input type="number" name="tarif_kerja_praktek" id="edit_tarif_kerja_praktek" class="form-control form-control-sm calc-edit" value="150000">
+
+                                    {{-- Sub-pane KP --}}
+                                    <div class="tab-pane fade" id="pane-sub-kp" role="tabpanel">
+                                        <div class="table-responsive border rounded bg-white" style="max-height: 280px; overflow-y: auto;">
+                                            <table class="table table-sm table-striped table-hover mb-0 text-nowrap" style="font-size: 8.5pt;">
+                                                <thead class="thead-light">
+                                                    <tr>
+                                                        <th width="40" class="text-center">No</th>
+                                                        <th>Nama Mahasiswa / NIM</th>
+                                                        <th>Judul & Tempat KP</th>
+                                                        <th>Peran Dosen</th>
+                                                        <th>Tanggal Penugasan/Sidang</th>
+                                                        <th class="text-right">Tarif</th>
+                                                        <th class="text-right">Honor</th>
+                                                        <th width="70" class="text-center">Aksi</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="tbody_penugasan_kp">
+                                                    <tr>
+                                                        <td colspan="8" class="text-center text-muted py-3">Belum ada penugasan Kerja Praktik untuk dosen ini.</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="card bg-light border p-2 mb-0 mt-2 text-right">
-                                    <small class="text-muted font-weight-bold">Subtotal Honor 8B (Bimbing & Uji TA/KP):</small>
-                                    <h6 class="font-weight-bold text-primary mb-0" id="edit_preview_8b">Rp 0</h6>
+
+                                {{-- Summary Subtotal Cards --}}
+                                <div class="row mt-3">
+                                    <div class="col-md-3">
+                                        <div class="card bg-light border p-2 text-center mb-1">
+                                            <small class="text-muted d-block font-weight-bold">Bimbingan TA (<span id="txt_cnt_bim">0</span> Mhs)</small>
+                                            <strong class="text-dark" id="txt_tot_bim">Rp 0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card bg-light border p-2 text-center mb-1">
+                                            <small class="text-muted d-block font-weight-bold">Penguji TA (<span id="txt_cnt_uji">0</span> Mhs)</small>
+                                            <strong class="text-dark" id="txt_tot_uji">Rp 0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card bg-light border p-2 text-center mb-1">
+                                            <small class="text-muted d-block font-weight-bold">Kerja Praktik (<span id="txt_cnt_kp">0</span> Mhs)</small>
+                                            <strong class="text-dark" id="txt_tot_kp">Rp 0</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="card bg-primary text-white border-0 p-2 text-center mb-1 shadow-sm">
+                                            <small class="text-white-50 text-uppercase d-block font-weight-bold">Subtotal Honor 8B</small>
+                                            <h6 class="font-weight-bold mb-0 text-white" id="edit_preview_8b">Rp 0</h6>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            {{-- TAB 8C: Ujian --}}
+                            {{-- TAB 8C: Ujian (UTS & UAS) --}}
                             <div class="tab-pane fade" id="pane-edit-8c" role="tabpanel">
                                 <div class="row">
                                     <div class="col-md-8">
@@ -859,46 +1005,67 @@
                                         </div>
                                     </div>
                                 </div>
-                                <hr class="my-2">
-                                <div class="row">
+
+                                <div class="alert alert-info py-2 px-3 small my-2 border-0" style="background-color: #e8f4fd; color: #1e429f; border-left: 4px solid #1a56db !important;">
+                                    <i class="fas fa-info-circle mr-1"></i> <strong>Keterangan:</strong> Data kelas dan peserta diinput berdasarkan rekap Bagian Akademik. Tarif dan subtotal dihitung otomatis.
+                                </div>
+
+                                <div class="row mt-2">
                                     <div class="col-md-6 border-right">
                                         <h6 class="font-weight-bold text-secondary small mb-2"><i class="fas fa-file-signature mr-1"></i> Pembuatan Naskah Soal</h6>
                                         <div class="row">
-                                            <div class="col-6">
-                                                <label class="small">Kelas UTS</label>
+                                            <div class="col-4">
+                                                <label class="small mb-1">Kelas UTS</label>
                                                 <input type="number" name="jml_kelas_uts" id="edit_jml_kelas_uts" class="form-control form-control-sm calc-edit" value="0">
                                             </div>
-                                            <div class="col-6">
-                                                <label class="small">Kelas UAS</label>
+                                            <div class="col-4">
+                                                <label class="small mb-1">Kelas UAS</label>
                                                 <input type="number" name="jml_kelas_uas" id="edit_jml_kelas_uas" class="form-control form-control-sm calc-edit" value="0">
+                                            </div>
+                                            <div class="col-4">
+                                                <label class="small mb-1 text-muted">Total Kelas</label>
+                                                <input type="text" id="edit_total_kelas_soal" class="form-control form-control-sm bg-light" value="0" readonly>
                                             </div>
                                         </div>
                                         <div class="form-group mt-2 mb-1">
-                                            <label class="small text-muted">Tarif Buat Soal (Rp/kelas)</label>
+                                            <label class="small text-muted mb-1">Tarif Buat Soal (Rp/kelas)</label>
                                             <input type="number" name="tarif_soal" id="edit_tarif_soal" class="form-control form-control-sm calc-edit" value="25000">
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <h6 class="font-weight-bold text-secondary small mb-2"><i class="fas fa-check-double mr-1"></i> Koreksi Hasil Ujian Mahasiswa</h6>
                                         <div class="row">
-                                            <div class="col-6">
-                                                <label class="small">Peserta UTS (Mhs)</label>
+                                            <div class="col-4">
+                                                <label class="small mb-1">Peserta UTS (Mhs)</label>
                                                 <input type="number" name="jml_peserta_uts" id="edit_jml_peserta_uts" class="form-control form-control-sm calc-edit" value="0">
                                             </div>
-                                            <div class="col-6">
-                                                <label class="small">Peserta UAS (Mhs)</label>
+                                            <div class="col-4">
+                                                <label class="small mb-1">Peserta UAS (Mhs)</label>
                                                 <input type="number" name="jml_peserta_uas" id="edit_jml_peserta_uas" class="form-control form-control-sm calc-edit" value="0">
+                                            </div>
+                                            <div class="col-4">
+                                                <label class="small mb-1 text-muted">Total Peserta</label>
+                                                <input type="text" id="edit_total_peserta_koreksi" class="form-control form-control-sm bg-light" value="0" readonly>
                                             </div>
                                         </div>
                                         <div class="form-group mt-2 mb-1">
-                                            <label class="small text-muted">Tarif Koreksi (Rp/mhs)</label>
+                                            <label class="small text-muted mb-1">Tarif Koreksi (Rp/mhs)</label>
                                             <input type="number" name="tarif_koreksi" id="edit_tarif_koreksi" class="form-control form-control-sm calc-edit" value="2000">
                                         </div>
                                     </div>
                                 </div>
-                                <div class="card bg-light border p-2 mb-0 mt-2 text-right">
-                                    <small class="text-muted font-weight-bold">Subtotal Honor 8C (Ujian):</small>
-                                    <h6 class="font-weight-bold text-info mb-0" id="edit_preview_8c">Rp 0</h6>
+
+                                <div class="card bg-light border p-3 mb-0 mt-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="small">
+                                            <span class="mr-3">Honor Pembuatan Soal: <strong id="preview_soal_only" class="text-dark">Rp 0</strong></span>
+                                            <span>Honor Koreksi: <strong id="preview_koreksi_only" class="text-dark">Rp 0</strong></span>
+                                        </div>
+                                        <div class="text-right">
+                                            <small class="text-muted font-weight-bold text-uppercase">Subtotal Honor 8C (Ujian):</small>
+                                            <h5 class="font-weight-bold text-info mb-0" id="edit_preview_8c">Rp 0</h5>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -953,6 +1120,142 @@
                             <i class="fas fa-save mr-1"></i> Simpan Perubahan
                         </button>
                     </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- SUB-MODAL: TAMBAH / EDIT PENUGASAN 8B --}}
+    <div class="modal fade" id="modalAddPenugasan" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
+        <div class="modal-dialog modal-md modal-dialog-centered" role="document">
+            <div class="modal-content shadow border-0">
+                <div class="modal-header bg-primary text-white py-2">
+                    <h6 class="modal-title font-weight-bold" id="modalAddPenugasanTitle">
+                        <i class="fas fa-plus-circle mr-1"></i> Tambah Penugasan Mahasiswa
+                    </h6>
+                    <button type="button" class="close text-white" id="btnCloseAddPenugasan" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body p-3">
+                    <input type="hidden" id="form_penugasan_edit_id" value="">
+                    <div class="form-group mb-2">
+                        <label class="font-weight-bold small mb-1">Kategori Penugasan</label>
+                        <select id="penugasan_jenis" class="form-control form-control-sm">
+                            <option value="ta">TA / Skripsi</option>
+                            <option value="kp">Kerja Praktik (KP)</option>
+                        </select>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="font-weight-bold small mb-1">Peran Dosen</label>
+                        <select id="penugasan_peran" class="form-control form-control-sm">
+                            <!-- Populated dynamically via JS -->
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-7">
+                            <div class="form-group mb-2">
+                                <label class="font-weight-bold small mb-1">Nama Mahasiswa <span class="text-danger">*</span></label>
+                                <input type="text" id="penugasan_nama_mhs" class="form-control form-control-sm" placeholder="Contoh: Ahmad Fauzi">
+                            </div>
+                        </div>
+                        <div class="col-5">
+                            <div class="form-group mb-2">
+                                <label class="font-weight-bold small mb-1">NIM</label>
+                                <input type="text" id="penugasan_nim" class="form-control form-control-sm" placeholder="2101001">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="font-weight-bold small mb-1" id="penugasan_judul_label">Judul TA / Skripsi</label>
+                        <textarea id="penugasan_judul" class="form-control form-control-sm" rows="2" placeholder="Judul tugas akhir atau nama instansi / tempat KP..."></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="form-group mb-2">
+                                <label class="font-weight-bold small mb-1">Tanggal Penugasan/Sidang</label>
+                                <input type="date" id="penugasan_tanggal" class="form-control form-control-sm" value="{{ date('Y-m-d') }}">
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-group mb-2">
+                                <label class="font-weight-bold small mb-1">Tarif Honor (Rp)</label>
+                                <input type="number" id="penugasan_tarif" class="form-control form-control-sm">
+                                <small class="text-muted d-block mt-1" style="font-size: 7.5pt;">Otomatis dari master tarif JFA.</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2 bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnCancelAddPenugasan">Batal</button>
+                    <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btnSavePenugasanItem">
+                        <i class="fas fa-check mr-1"></i> Simpan Penugasan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- SUB-MODAL: IMPOR EXCEL PENUGASAN 8B --}}
+    <div class="modal fade" id="modalImportPenugasan" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
+        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+            <div class="modal-content shadow border-0">
+                <div class="modal-header bg-success text-white py-2">
+                    <h6 class="modal-title font-weight-bold">
+                        <i class="fas fa-file-excel mr-1"></i> Impor Penugasan Mahasiswa (Excel / CSV)
+                    </h6>
+                    <button type="button" class="close text-white" id="btnCloseImportPenugasan" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="alert alert-secondary py-2 px-3 small mb-3 border">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center">
+                            <div class="mr-2">
+                                <strong>Petunjuk Format:</strong> File harus berisi kolom:
+                                <code>Jenis</code> (TA / KP), <code>Nama Mahasiswa</code>, <code>NIM</code>, <code>Judul</code>, <code>Peran</code>, <code>Tanggal Penugasan/Sidang</code>.
+                            </div>
+                            <div class="mt-1 mt-sm-0">
+                                <a href="{{ route('admin.honorarium.template-penugasan') }}" target="_blank" class="btn btn-xs btn-outline-dark font-weight-bold">
+                                    <i class="fas fa-download mr-1"></i> Unduh Template
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <ul class="nav nav-pills mb-2" id="importMethodTabs" role="tablist">
+                        <li class="nav-item">
+                            <a class="nav-link active font-weight-bold py-1 px-3 small" id="import-tab-file" data-toggle="pill" href="#pane-import-file" role="tab">Unggah File (.xlsx / .csv)</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link font-weight-bold py-1 px-3 small ml-2" id="import-tab-paste" data-toggle="pill" href="#pane-import-paste" role="tab">Tempel dari Excel (Copy-Paste)</a>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content border rounded p-3 bg-light" id="importMethodContent">
+                        <div class="tab-pane fade show active" id="pane-import-file" role="tabpanel">
+                            <div class="form-group mb-0">
+                                <label class="font-weight-bold small">Pilih File Excel / CSV</label>
+                                <input type="file" id="import_file_input" class="form-control-file border bg-white p-2 rounded" accept=".xlsx,.xls,.csv,.txt">
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="pane-import-paste" role="tabpanel">
+                            <div class="form-group mb-0">
+                                <label class="font-weight-bold small">Tempel Baris dari Excel (Tab / Koma terpisah)</label>
+                                <textarea id="import_paste_data" class="form-control form-control-sm font-monospace" rows="6" placeholder="Contoh baris Excel:&#10;TA	Ahmad Fauzi	2101001	Sistem Informasi	Pembimbing	2026-10-15&#10;KP	Budi Santoso	2101003	Laporan KP Telkom	Pembimbing KP	2026-10-10"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2 bg-light">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btnCancelImportPenugasan">Batal</button>
+                    <button type="button" class="btn btn-success btn-sm font-weight-bold" id="btnProcessImportPenugasan">
+                        <i class="fas fa-upload mr-1"></i> Proses & Masukkan ke Tabel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
                 </form>
             </div>
         </div>
@@ -1212,12 +1515,30 @@
                 $('#modalHistoryApproval').modal('show');
             });
 
-            // Initialize Select2 in Modal Add Dosen
+            // Initialize Select2 in Modal Add Dosen on shown
+            $('#modalAddDosen').on('shown.bs.modal', function () {
+                $('#selectAddDosenId').select2({
+                    dropdownParent: $('#modalAddDosen'),
+                    placeholder: '-- Ketik Nama atau NIP Dosen --',
+                    allowClear: true,
+                    width: '100%'
+                });
+            });
+
+            $('#modalAddDosen').on('hidden.bs.modal', function () {
+                $('#formAddDosen')[0].reset();
+                $('#selectAddDosenId').val('').trigger('change');
+                $('#addDosenProfileCard').hide();
+                $('#addDosenFormSection').hide();
+                $('#btnSubmitAddDosen').prop('disabled', false).html('<i class="fas fa-save mr-1"></i> Simpan Dosen Penerima');
+            });
+
             if ($('#selectAddDosenId').length) {
                 $('#selectAddDosenId').select2({
                     dropdownParent: $('#modalAddDosen'),
                     placeholder: '-- Ketik Nama atau NIP Dosen --',
-                    allowClear: true
+                    allowClear: true,
+                    width: '100%'
                 });
             }
 
@@ -1301,15 +1622,16 @@
             });
 
             // ON CHANGE: Pilih Dosen di Modal Add
-            $('#selectAddDosenId').on('change', function() {
+            $('#selectAddDosenId').on('change select2:select', function() {
                 var dosenId = $(this).val();
                 if (!dosenId) {
                     currentAddTarif = null;
-                    $('#addDosenProfileCard').hide();
-                    $('#addDosenFormSection').hide();
-                    $('#btnSubmitAddDosen').prop('disabled', true);
+                    $('#addDosenProfileCard').slideUp();
+                    $('#addDosenFormSection').slideUp();
                     return;
                 }
+
+                $('#addDosenProfileCard').html('<div class="text-center py-2 text-primary font-weight-bold"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat profil & tarif dosen...</div>').slideDown();
 
                 $.ajax({
                     url: "{{ url('admin/honorarium/dosen-tarif') }}/" + dosenId,
@@ -1320,16 +1642,31 @@
                             var t = res.tarif;
                             currentAddTarif = t;
 
-                            $('#addDosenNamaText').text(d.nama + (d.nik_nip ? ' (' + d.nik_nip + ')' : ''));
-                            $('#addDosenUnitText').text(d.nama_unit);
-                            $('#addDosenStrukturalText').text(d.struktural);
-                            $('#addDosenBankText').text((d.rekening_bank || 'BSI') + ' - ' + (d.nomor_rekening || '-') + ' a.n. ' + (d.nama_rekening || d.nama));
-                            $('#addDosenJafungBadge').text((d.kode_jafung || 'TP') + ' - ' + (d.nama_jafung || 'Tenaga Pengajar'));
+                            var cardHtml = `
+                                <div class="row align-items-center">
+                                    <div class="col-md-6 border-right">
+                                        <h6 class="font-weight-bold text-dark mb-1">${d.nama + (d.nik_nip ? ' (' + d.nik_nip + ')' : '')}</h6>
+                                        <div class="small text-muted mb-1">
+                                            <span>${d.nama_unit || '-'}</span> • <span>${d.struktural || 'Dosen'}</span>
+                                        </div>
+                                        <div class="small text-secondary">
+                                            <i class="fas fa-university mr-1"></i> Rekening: <strong>${(d.rekening_bank || 'BSI') + ' - ' + (d.nomor_rekening || '-') + ' a.n. ' + (d.nama_rekening || d.nama)}</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="d-flex align-items-center mb-1">
+                                            <span class="text-muted small mr-2">Jabatan Fungsional:</span>
+                                            <span class="badge badge-primary px-2 py-1 font-weight-bold">${(d.kode_jafung || 'TP') + ' - ' + (d.nama_jafung || 'Tenaga Pengajar')}</span>
+                                        </div>
+                                        <div class="small text-muted">
+                                            Tarif SKS: <strong>Rp ${parseFloat(t ? t.tarif_sks_hadir || 0 : 25000).toLocaleString('id-ID')}</strong> | Bimbing TA: <strong>Rp ${parseFloat(t ? t.tarif_bimbingan_ta || 0 : 200000).toLocaleString('id-ID')}</strong> | Penguji: <strong>Rp ${parseFloat(t ? t.tarif_penguji_ta || 0 : 75000).toLocaleString('id-ID')}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                            $('#addDosenProfileCard').html(cardHtml).slideDown();
 
                             if (t) {
-                                $('#addDosenTarifSummary').html(
-                                    `Tarif SKS: <strong>Rp ${parseFloat(t.tarif_sks_hadir || 0).toLocaleString('id-ID')}</strong> | Bimbing TA: <strong>Rp ${parseFloat(t.tarif_bimbingan_ta || 0).toLocaleString('id-ID')}</strong> | Penguji: <strong>Rp ${parseFloat(t.tarif_penguji_ta || 0).toLocaleString('id-ID')}</strong> | Soal (T / TP): <strong>Rp ${parseFloat(t.tarif_soal_teori || 0).toLocaleString('id-ID')} / Rp ${parseFloat(t.tarif_soal_teori_praktik || 0).toLocaleString('id-ID')}</strong>`
-                                );
                                 $('#add_tarif_sks').val(t.tarif_sks_hadir || 25000);
                                 $('#add_tarif_bimbingan_ta').val(t.tarif_bimbingan_ta || 200000);
                                 $('#add_tarif_penguji_ta').val(t.tarif_penguji_ta || 75000);
@@ -1338,16 +1675,13 @@
                             }
 
                             $('#add_sks_struktural').val(d.sks_struktural || 0);
-
-                            $('#addDosenProfileCard').slideDown();
                             $('#addDosenFormSection').slideDown();
-                            $('#btnSubmitAddDosen').prop('disabled', false);
 
                             calcAddLive();
                         }
                     },
                     error: function() {
-                        alert('Gagal mengambil data profil dan tarif dosen.');
+                        $('#addDosenProfileCard').html('<div class="alert alert-danger py-2 px-3 small mb-0"><i class="fas fa-exclamation-triangle mr-1"></i> Gagal mengambil data profil dan tarif dosen.</div>');
                     }
                 });
             });
@@ -1356,8 +1690,14 @@
             $('#formAddDosen').submit(function(e) {
                 e.preventDefault();
                 var form = $(this);
-                var btn = $('#btnSubmitAddDosen');
+                var dosenId = $('#selectAddDosenId').val();
+                if (!dosenId) {
+                    alert('Silakan cari dan pilih dosen terlebih dahulu pada daftar pilihan.');
+                    $('#selectAddDosenId').select2('open');
+                    return false;
+                }
 
+                var btn = $('#btnSubmitAddDosen');
                 btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...');
 
                 $.ajax({
@@ -1389,49 +1729,225 @@
                 });
             });
 
+            // --- STATE & HELPER HONORARIUM DOSEN (REVISI 4.0) ---
+            var currentEditTarif = null;
+            var currentEditDosen = null;
+            var currentPenugasanList = [];
+
+            function formatRp(val) {
+                return parseFloat(val || 0).toLocaleString('id-ID');
+            }
+
+            function getTarifForRole(jenis, peran) {
+                if (!currentEditTarif) return 0;
+                var p = (peran || '').toLowerCase();
+                if (jenis === 'kp' || p.indexOf('kp') !== -1) {
+                    return parseFloat(currentEditTarif.tarif_kerja_praktek || 150000);
+                } else if (p.indexOf('penguji') !== -1 || p.indexOf('uji') !== -1) {
+                    return parseFloat(currentEditTarif.tarif_penguji_ta || 75000);
+                } else {
+                    return parseFloat(currentEditTarif.tarif_bimbingan_ta || 200000);
+                }
+            }
+
+            function updatePenugasanRoleOptions(jenis, selectedRole) {
+                var peranSelect = $('#penugasan_peran');
+                peranSelect.empty();
+                if (jenis === 'kp') {
+                    $('#penugasan_judul_label').text('Judul & Instansi / Tempat KP');
+                    $('#penugasan_judul').attr('placeholder', 'Judul kerja praktik atau nama instansi / perusahaan...');
+                    var opt1 = $('<option value="Pembimbing KP">Pembimbing KP</option>');
+                    var opt2 = $('<option value="Penguji KP">Penguji KP</option>');
+                    peranSelect.append(opt1).append(opt2);
+                } else {
+                    $('#penugasan_judul_label').text('Judul TA / Skripsi');
+                    $('#penugasan_judul').attr('placeholder', 'Judul tugas akhir atau skripsi mahasiswa...');
+                    var opt1 = $('<option value="Pembimbing">Pembimbing</option>');
+                    var opt2 = $('<option value="Penguji 1">Penguji 1</option>');
+                    var opt3 = $('<option value="Penguji 2">Penguji 2</option>');
+                    peranSelect.append(opt1).append(opt2).append(opt3);
+                }
+
+                if (selectedRole) {
+                    peranSelect.val(selectedRole);
+                }
+                var activeRole = peranSelect.val();
+                $('#penugasan_tarif').val(getTarifForRole(jenis, activeRole));
+            }
+
+            function renderPenugasanTables() {
+                var tbodyTa = $('#tbody_penugasan_ta');
+                var tbodyKp = $('#tbody_penugasan_kp');
+                tbodyTa.empty();
+                tbodyKp.empty();
+
+                var taItems = [];
+                var kpItems = [];
+
+                currentPenugasanList.forEach(function(item, idx) {
+                    item._index = idx;
+                    if ((item.jenis || 'ta').toLowerCase() === 'kp') {
+                        kpItems.push(item);
+                    } else {
+                        taItems.push(item);
+                    }
+                });
+
+                // Render TA Table
+                if (taItems.length === 0) {
+                    tbodyTa.html('<tr><td colspan="8" class="text-center text-muted py-3">Belum ada penugasan TA / Skripsi untuk dosen ini.</td></tr>');
+                } else {
+                    taItems.forEach(function(item, i) {
+                        var peranBadge = item.peran === 'Pembimbing' 
+                            ? '<span class="badge badge-primary">Pembimbing</span>' 
+                            : '<span class="badge badge-info">' + item.peran + '</span>';
+                        var mhsInfo = '<strong>' + (item.nama_mhs || '-') + '</strong>' + (item.nim ? '<br><small class="text-muted">' + item.nim + '</small>' : '');
+                        var row = `
+                            <tr>
+                                <td class="text-center">${i + 1}</td>
+                                <td>${mhsInfo}</td>
+                                <td style="max-width: 260px; white-space: normal;">${item.judul || '-'}</td>
+                                <td>${peranBadge}</td>
+                                <td>${item.tanggal || '-'}</td>
+                                <td class="text-right">Rp ${formatRp(item.tarif)}</td>
+                                <td class="text-right font-weight-bold text-primary">Rp ${formatRp(item.honor || item.tarif)}</td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-xs btn-outline-warning btn-edit-penugasan-item mr-1" data-index="${item._index}" title="Edit"><i class="fas fa-edit"></i></button>
+                                    <button type="button" class="btn btn-xs btn-outline-danger btn-delete-penugasan-item" data-index="${item._index}" title="Hapus"><i class="fas fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        `;
+                        tbodyTa.append(row);
+                    });
+                }
+
+                // Render KP Table
+                if (kpItems.length === 0) {
+                    tbodyKp.html('<tr><td colspan="8" class="text-center text-muted py-3">Belum ada penugasan Kerja Praktik untuk dosen ini.</td></tr>');
+                } else {
+                    kpItems.forEach(function(item, i) {
+                        var peranBadge = item.peran === 'Pembimbing KP' 
+                            ? '<span class="badge badge-success">Pembimbing KP</span>' 
+                            : '<span class="badge badge-secondary">Penguji KP</span>';
+                        var mhsInfo = '<strong>' + (item.nama_mhs || '-') + '</strong>' + (item.nim ? '<br><small class="text-muted">' + item.nim + '</small>' : '');
+                        var row = `
+                            <tr>
+                                <td class="text-center">${i + 1}</td>
+                                <td>${mhsInfo}</td>
+                                <td style="max-width: 260px; white-space: normal;">${item.judul || '-'}</td>
+                                <td>${peranBadge}</td>
+                                <td>${item.tanggal || '-'}</td>
+                                <td class="text-right">Rp ${formatRp(item.tarif)}</td>
+                                <td class="text-right font-weight-bold text-success">Rp ${formatRp(item.honor || item.tarif)}</td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-xs btn-outline-warning btn-edit-penugasan-item mr-1" data-index="${item._index}" title="Edit"><i class="fas fa-edit"></i></button>
+                                    <button type="button" class="btn btn-xs btn-outline-danger btn-delete-penugasan-item" data-index="${item._index}" title="Hapus"><i class="fas fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        `;
+                        tbodyKp.append(row);
+                    });
+                }
+
+                // Update subtab badge counters
+                $('#badge_count_tab_ta').text(taItems.length);
+                $('#badge_count_tab_kp').text(kpItems.length);
+
+                // Calculate summary breakdown 8B
+                var cntBim = 0, totBim = 0;
+                var cntUji = 0, totUji = 0;
+                var cntKp = 0, totKp = 0;
+
+                currentPenugasanList.forEach(function(item) {
+                    var jenis = (item.jenis || 'ta').toLowerCase();
+                    var peran = (item.peran || '').toLowerCase();
+                    var val = parseFloat(item.honor || item.tarif || 0);
+
+                    if (jenis === 'kp' || peran.indexOf('kp') !== -1) {
+                        cntKp++;
+                        totKp += val;
+                    } else if (peran.indexOf('penguji') !== -1 || peran.indexOf('uji') !== -1) {
+                        cntUji++;
+                        totUji += val;
+                    } else {
+                        cntBim++;
+                        totBim += val;
+                    }
+                });
+
+                var tot8b = totBim + totUji + totKp;
+
+                $('#txt_cnt_bim').text(cntBim);
+                $('#txt_tot_bim').text('Rp ' + formatRp(totBim));
+                $('#txt_cnt_uji').text(cntUji);
+                $('#txt_tot_uji').text('Rp ' + formatRp(totUji));
+                $('#txt_cnt_kp').text(cntKp);
+                $('#txt_tot_kp').text('Rp ' + formatRp(totKp));
+                $('#edit_preview_8b').text('Rp ' + formatRp(tot8b));
+
+                // Sync hidden inputs
+                $('#edit_rincian_penugasan_ta_kp').val(JSON.stringify(currentPenugasanList));
+                $('#edit_jml_bimbingan_ta').val(cntBim);
+                $('#edit_tarif_bimbingan_ta').val(currentEditTarif ? currentEditTarif.tarif_bimbingan_ta : 200000);
+                $('#edit_jml_penguji_ta').val(cntUji);
+                $('#edit_tarif_penguji_ta').val(currentEditTarif ? currentEditTarif.tarif_penguji_ta : 75000);
+                $('#edit_jml_kerja_praktek').val(cntKp);
+                $('#edit_tarif_kerja_praktek').val(currentEditTarif ? currentEditTarif.tarif_kerja_praktek : 150000);
+
+                calcEditLive();
+            }
+
             // --- FUNGSI KALKULASI LIVE (MODAL EDIT) ---
             function calcEditLive() {
                 var sksStruktur = parseFloat($('#edit_sks_struktural').val()) || 0;
                 var sksAjar     = parseFloat($('#edit_sks_mengajar').val()) || 0;
                 var totalSks    = sksStruktur + sksAjar;
-                var sksLebih    = Math.max(0, totalSks - 12);
+                var sksWajib    = parseFloat($('#edit_sks_wajib').val()) || 12;
+                var sksLebih    = Math.max(0, totalSks - sksWajib);
                 var tarifSks    = parseFloat($('#edit_tarif_sks').val()) || 0;
                 var ptm         = parseInt($('#edit_jumlah_pertemuan').val()) || 3;
                 var tot8a       = sksLebih * tarifSks * ptm;
 
                 $('#edit_total_sks').val(totalSks);
                 $('#edit_sks_lebih').val(sksLebih);
-                $('#edit_preview_8a').text('Rp ' + tot8a.toLocaleString('id-ID'));
+                $('#edit_preview_8a').text('Rp ' + formatRp(tot8a));
 
                 // 8B
-                var jmlBimbingan = parseInt($('#edit_jml_bimbingan_ta').val()) || 0;
-                var tarBimbingan = parseFloat($('#edit_tarif_bimbingan_ta').val()) || 0;
-                var totBimbingan = jmlBimbingan * tarBimbingan;
-
-                var jmlPenguji = parseInt($('#edit_jml_penguji_ta').val()) || 0;
-                var tarPenguji = parseFloat($('#edit_tarif_penguji_ta').val()) || 0;
-                var totPenguji = jmlPenguji * tarPenguji;
-
-                var jmlKp = parseInt($('#edit_jml_kerja_praktek').val()) || 0;
-                var tarKp = parseFloat($('#edit_tarif_kerja_praktek').val()) || 0;
-                var totKp = jmlKp * tarKp;
-
-                var tot8b = totBimbingan + totPenguji + totKp;
-                $('#edit_preview_8b').text('Rp ' + tot8b.toLocaleString('id-ID'));
+                var tot8b = 0;
+                if (currentPenugasanList && currentPenugasanList.length > 0) {
+                    currentPenugasanList.forEach(function(item) {
+                        tot8b += parseFloat(item.honor || item.tarif || 0);
+                    });
+                } else {
+                    var jmlBim = parseInt($('#edit_jml_bimbingan_ta').val()) || 0;
+                    var tarBim = parseFloat($('#edit_tarif_bimbingan_ta').val()) || 0;
+                    var jmlUji = parseInt($('#edit_jml_penguji_ta').val()) || 0;
+                    var tarUji = parseFloat($('#edit_tarif_penguji_ta').val()) || 0;
+                    var jmlKp  = parseInt($('#edit_jml_kerja_praktek').val()) || 0;
+                    var tarKp  = parseFloat($('#edit_tarif_kerja_praktek').val()) || 0;
+                    tot8b = (jmlBim * tarBim) + (jmlUji * tarUji) + (jmlKp * tarKp);
+                }
+                $('#edit_preview_8b').text('Rp ' + formatRp(tot8b));
 
                 // 8C
                 var klsUts = parseInt($('#edit_jml_kelas_uts').val()) || 0;
                 var klsUas = parseInt($('#edit_jml_kelas_uas').val()) || 0;
+                var totKls = klsUts + klsUas;
                 var tarSoal = parseFloat($('#edit_tarif_soal').val()) || 0;
-                var totSoal = (klsUts + klsUas) * tarSoal;
+                var totSoal = totKls * tarSoal;
 
                 var mhsUts = parseInt($('#edit_jml_peserta_uts').val()) || 0;
                 var mhsUas = parseInt($('#edit_jml_peserta_uas').val()) || 0;
+                var totMhs = mhsUts + mhsUas;
                 var tarKoreksi = parseFloat($('#edit_tarif_koreksi').val()) || 0;
-                var totKoreksi = (mhsUts + mhsUas) * tarKoreksi;
+                var totKoreksi = totMhs * tarKoreksi;
 
                 var tot8c = totSoal + totKoreksi;
-                $('#edit_preview_8c').text('Rp ' + tot8c.toLocaleString('id-ID'));
+                $('#edit_total_kelas_soal').val(totKls);
+                $('#edit_total_peserta_koreksi').val(totMhs);
+                $('#preview_soal_only').text('Rp ' + formatRp(totSoal));
+                $('#preview_koreksi_only').text('Rp ' + formatRp(totKoreksi));
+                $('#edit_preview_8c').text('Rp ' + formatRp(tot8c));
 
                 // Totals
                 var totKotor = tot8a + tot8b + tot8c;
@@ -1440,9 +1956,9 @@
                 var totPot   = potPajak + potLain;
                 var totNet   = Math.max(0, totKotor - totPot);
 
-                $('#edit_preview_kotor').text('Rp ' + totKotor.toLocaleString('id-ID'));
-                $('#edit_preview_potongan').text('Rp ' + totPot.toLocaleString('id-ID'));
-                $('#edit_preview_transfer').text('Rp ' + totNet.toLocaleString('id-ID'));
+                $('#edit_preview_kotor').text('Rp ' + formatRp(totKotor));
+                $('#edit_preview_potongan').text('Rp ' + formatRp(totPot));
+                $('#edit_preview_transfer').text('Rp ' + formatRp(totNet));
             }
 
             $('.calc-edit').on('input change', function() {
@@ -1450,7 +1966,6 @@
             });
 
             // Live Tarif Otomatis saat Ganti Tipe Kelas (Modal Edit)
-            var currentEditTarif = null;
             function updateEditTarifUjian() {
                 if (!currentEditTarif) return;
                 var tipe = $('#edit_tipe_kelas').val();
@@ -1468,6 +1983,177 @@
                 updateEditTarifUjian();
             });
 
+            // --- EVENT HANDLERS: SUB-MODAL TAMBAH PENUGASAN (TAB 8B) ---
+            $('#btnOpenAddPenugasan').on('click', function() {
+                var activeSubTab = $('#subTabs8b .nav-link.active').attr('id') === 'subtab-kp' ? 'kp' : 'ta';
+                $('#form_penugasan_edit_id').val('');
+                $('#modalAddPenugasanTitle').html('<i class="fas fa-plus-circle mr-1"></i> Tambah Penugasan Mahasiswa');
+                $('#penugasan_jenis').val(activeSubTab);
+                updatePenugasanRoleOptions(activeSubTab);
+                $('#penugasan_nama_mhs').val('');
+                $('#penugasan_nim').val('');
+                $('#penugasan_judul').val('');
+                $('#penugasan_tanggal').val('{{ date('Y-m-d') }}');
+                $('#modalAddPenugasan').modal('show');
+            });
+
+            $('#penugasan_jenis').on('change', function() {
+                var j = $(this).val();
+                updatePenugasanRoleOptions(j);
+            });
+
+            $('#penugasan_peran').on('change', function() {
+                var j = $('#penugasan_jenis').val();
+                var p = $(this).val();
+                $('#penugasan_tarif').val(getTarifForRole(j, p));
+            });
+
+            $('#btnCancelAddPenugasan, #btnCloseAddPenugasan').on('click', function() {
+                $('#modalAddPenugasan').modal('hide');
+            });
+
+            $('#btnSavePenugasanItem').on('click', function() {
+                var nama = $.trim($('#penugasan_nama_mhs').val());
+                if (!nama) {
+                    alert('Mohon masukkan nama mahasiswa.');
+                    $('#penugasan_nama_mhs').focus();
+                    return;
+                }
+
+                var jenis = $('#penugasan_jenis').val();
+                var peran = $('#penugasan_peran').val();
+                var nim = $.trim($('#penugasan_nim').val());
+                var judul = $.trim($('#penugasan_judul').val());
+                var tanggal = $('#penugasan_tanggal').val() || '{{ date('Y-m-d') }}';
+                var tarif = parseFloat($('#penugasan_tarif').val()) || getTarifForRole(jenis, peran);
+                var honor = tarif;
+
+                var editId = $('#form_penugasan_edit_id').val();
+                if (editId !== '' && !isNaN(parseInt(editId))) {
+                    var idx = parseInt(editId);
+                    if (currentPenugasanList[idx]) {
+                        currentPenugasanList[idx] = {
+                            id: currentPenugasanList[idx].id || ('pen_' + new Date().getTime()),
+                            jenis: jenis,
+                            peran: peran,
+                            nama_mhs: nama,
+                            nim: nim,
+                            judul: judul,
+                            tanggal: tanggal,
+                            tarif: tarif,
+                            honor: honor
+                        };
+                    }
+                } else {
+                    currentPenugasanList.push({
+                        id: 'pen_' + new Date().getTime() + '_' + Math.floor(Math.random() * 1000),
+                        jenis: jenis,
+                        peran: peran,
+                        nama_mhs: nama,
+                        nim: nim,
+                        judul: judul,
+                        tanggal: tanggal,
+                        tarif: tarif,
+                        honor: honor
+                    });
+                }
+
+                $('#modalAddPenugasan').modal('hide');
+                renderPenugasanTables();
+            });
+
+            // Edit Penugasan Item
+            $('body').on('click', '.btn-edit-penugasan-item', function() {
+                var idx = parseInt($(this).data('index'));
+                var item = currentPenugasanList[idx];
+                if (!item) return;
+
+                $('#form_penugasan_edit_id').val(idx);
+                $('#modalAddPenugasanTitle').html('<i class="fas fa-edit mr-1"></i> Edit Penugasan Mahasiswa');
+                $('#penugasan_jenis').val(item.jenis || 'ta');
+                updatePenugasanRoleOptions(item.jenis || 'ta', item.peran);
+                $('#penugasan_nama_mhs').val(item.nama_mhs || '');
+                $('#penugasan_nim').val(item.nim || '');
+                $('#penugasan_judul').val(item.judul || '');
+                $('#penugasan_tanggal').val(item.tanggal || '{{ date('Y-m-d') }}');
+                $('#penugasan_tarif').val(item.tarif || getTarifForRole(item.jenis || 'ta', item.peran));
+                $('#modalAddPenugasan').modal('show');
+            });
+
+            // Delete Penugasan Item
+            $('body').on('click', '.btn-delete-penugasan-item', function() {
+                var idx = parseInt($(this).data('index'));
+                var item = currentPenugasanList[idx];
+                var label = item ? item.nama_mhs : 'penugasan ini';
+                if (confirm('Hapus penugasan untuk ' + label + '?')) {
+                    currentPenugasanList.splice(idx, 1);
+                    renderPenugasanTables();
+                }
+            });
+
+            // --- EVENT HANDLERS: SUB-MODAL IMPOR EXCEL (TAB 8B) ---
+            $('#btnOpenImportPenugasan').on('click', function() {
+                $('#import_file_input').val('');
+                $('#import_paste_data').val('');
+                $('#modalImportPenugasan').modal('show');
+            });
+
+            $('#btnCancelImportPenugasan, #btnCloseImportPenugasan').on('click', function() {
+                $('#modalImportPenugasan').modal('hide');
+            });
+
+            $('#btnProcessImportPenugasan').on('click', function() {
+                var btn = $(this);
+                var activePane = $('#importMethodTabs .nav-link.active').attr('id');
+                var formData = new FormData();
+                formData.append('_token', '{{ csrf_token() }}');
+                formData.append('kode_jafung', currentEditDosen ? (currentEditDosen.kode_jafung || 'TP') : 'TP');
+
+                if (activePane === 'import-tab-file') {
+                    var fileInput = document.getElementById('import_file_input');
+                    if (!fileInput.files.length) {
+                        alert('Silakan pilih file Excel (.xlsx / .xls) atau CSV.');
+                        return;
+                    }
+                    formData.append('file', fileInput.files[0]);
+                } else {
+                    var pasteData = $.trim($('#import_paste_data').val());
+                    if (!pasteData) {
+                        alert('Silakan tempelkan baris data teks dari Excel terlebih dahulu.');
+                        return;
+                    }
+                    formData.append('paste_data', pasteData);
+                }
+
+                btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Memproses...');
+
+                $.ajax({
+                    url: '{{ route('admin.honorarium.import-penugasan') }}',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(res) {
+                        btn.prop('disabled', false).html('<i class="fas fa-upload mr-1"></i> Proses & Masukkan ke Tabel');
+                        if (res.success && res.items && res.items.length > 0) {
+                            res.items.forEach(function(item) {
+                                currentPenugasanList.push(item);
+                            });
+                            $('#modalImportPenugasan').modal('hide');
+                            renderPenugasanTables();
+                            alert(res.message);
+                        } else {
+                            alert(res.message || 'Tidak ada baris data penugasan yang valid.');
+                        }
+                    },
+                    error: function(xhr) {
+                        btn.prop('disabled', false).html('<i class="fas fa-upload mr-1"></i> Proses & Masukkan ke Tabel');
+                        var msg = xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Gagal memproses data impor.';
+                        alert(msg);
+                    }
+                });
+            });
+
             // ON CLICK: Edit Dosen Modal Trigger
             $('body').on('click', '.btn-edit-honor', function() {
                 var id = $(this).data('id');
@@ -1477,24 +2163,92 @@
                     success: function(res) {
                         if (res.success && res.data) {
                             var d = res.data;
+                            currentEditDosen = d;
                             currentEditTarif = res.tarif || null;
 
                             $('#formEditHonor').attr('action', "{{ url('admin/honorarium/update-data') }}/" + d.id);
                             $('#editModalDosenTitle').text(d.nama_dosen + ' (' + (d.kode_jafung || 'TP') + ')');
 
+                            // Dosen Header Info
+                            $('#edit_info_nama').text(d.nama_dosen);
+                            $('#edit_info_nip').text(d.nik_nip || '-');
+                            $('#edit_info_unit').text(d.nama_unit || '-');
+                            $('#edit_info_bank').text(d.rekening_bank || 'BSI');
+                            $('#edit_info_norek').text(d.nomor_rekening || '-');
+                            $('#edit_info_jafung').text('JFA: ' + (d.kode_jafung || 'TP') + ' (' + (d.nama_jafung || 'Tenaga Pengajar') + ')');
+
+                            // Master Tarif Pills
+                            if (currentEditTarif) {
+                                $('#edit_badge_tarif_sks').text('Rp ' + formatRp(currentEditTarif.tarif_sks_hadir));
+                                $('#edit_badge_tarif_bimbingan').text('Rp ' + formatRp(currentEditTarif.tarif_bimbingan_ta));
+                                $('#edit_badge_tarif_penguji').text('Rp ' + formatRp(currentEditTarif.tarif_penguji_ta));
+                                $('#edit_badge_tarif_kp').text('Rp ' + formatRp(currentEditTarif.tarif_kerja_praktek));
+                            } else {
+                                $('#edit_badge_tarif_sks').text('Rp 25.000');
+                                $('#edit_badge_tarif_bimbingan').text('Rp 200.000');
+                                $('#edit_badge_tarif_penguji').text('Rp 75.000');
+                                $('#edit_badge_tarif_kp').text('Rp 150.000');
+                            }
+
                             // 8A
                             $('#edit_sks_struktural').val(d.sks_struktural || 0);
                             $('#edit_sks_mengajar').val(d.sks_mengajar || 0);
-                            $('#edit_tarif_sks').val(d.tarif_sks || 25000);
+                            $('#edit_sks_wajib').val(d.sks_wajib || 12);
+                            $('#edit_sks_jafung').val((d.kode_jafung || 'TP') + ' - ' + (d.nama_jafung || 'Tenaga Pengajar'));
+                            $('#edit_tarif_sks').val(d.tarif_sks || (currentEditTarif ? currentEditTarif.tarif_sks_hadir : 25000));
                             $('#edit_jumlah_pertemuan').val(d.jumlah_pertemuan || 3);
 
                             // 8B
-                            $('#edit_jml_bimbingan_ta').val(d.jml_bimbingan_ta || 0);
-                            $('#edit_tarif_bimbingan_ta').val(d.tarif_bimbingan_ta || 200000);
-                            $('#edit_jml_penguji_ta').val(d.jml_penguji_ta || 0);
-                            $('#edit_tarif_penguji_ta').val(d.tarif_penguji_ta || 75000);
-                            $('#edit_jml_kerja_praktek').val(d.jml_kerja_praktek || 0);
-                            $('#edit_tarif_kerja_praktek').val(d.tarif_kerja_praktek || 150000);
+                            currentPenugasanList = [];
+                            if (d.rincian_penugasan_ta_kp && Array.isArray(d.rincian_penugasan_ta_kp) && d.rincian_penugasan_ta_kp.length > 0) {
+                                currentPenugasanList = JSON.parse(JSON.stringify(d.rincian_penugasan_ta_kp));
+                            } else {
+                                // Fallback jika sebelumnya disimpan hanya berupa counter agregat
+                                var bimCount = parseInt(d.jml_bimbingan_ta || 0);
+                                var ujiCount = parseInt(d.jml_penguji_ta || 0);
+                                var kpCount  = parseInt(d.jml_kerja_praktek || 0);
+
+                                for (var b = 1; b <= bimCount; b++) {
+                                    currentPenugasanList.push({
+                                        id: 'bim_' + b,
+                                        jenis: 'ta',
+                                        nama_mhs: 'Mahasiswa Bimbingan #' + b,
+                                        nim: '',
+                                        judul: 'Tugas Akhir / Skripsi',
+                                        peran: 'Pembimbing',
+                                        tanggal: '{{ date('Y-m-d') }}',
+                                        tarif: parseFloat(d.tarif_bimbingan_ta || (currentEditTarif ? currentEditTarif.tarif_bimbingan_ta : 200000)),
+                                        honor: parseFloat(d.tarif_bimbingan_ta || (currentEditTarif ? currentEditTarif.tarif_bimbingan_ta : 200000))
+                                    });
+                                }
+                                for (var u = 1; u <= ujiCount; u++) {
+                                    currentPenugasanList.push({
+                                        id: 'uji_' + u,
+                                        jenis: 'ta',
+                                        nama_mhs: 'Mahasiswa Ujian #' + u,
+                                        nim: '',
+                                        judul: 'Sidang Tugas Akhir',
+                                        peran: 'Penguji 1',
+                                        tanggal: '{{ date('Y-m-d') }}',
+                                        tarif: parseFloat(d.tarif_penguji_ta || (currentEditTarif ? currentEditTarif.tarif_penguji_ta : 75000)),
+                                        honor: parseFloat(d.tarif_penguji_ta || (currentEditTarif ? currentEditTarif.tarif_penguji_ta : 75000))
+                                    });
+                                }
+                                for (var k = 1; k <= kpCount; k++) {
+                                    currentPenugasanList.push({
+                                        id: 'kp_' + k,
+                                        jenis: 'kp',
+                                        nama_mhs: 'Mahasiswa KP #' + k,
+                                        nim: '',
+                                        judul: 'Laporan Kerja Praktik',
+                                        peran: 'Pembimbing KP',
+                                        tanggal: '{{ date('Y-m-d') }}',
+                                        tarif: parseFloat(d.tarif_kerja_praktek || (currentEditTarif ? currentEditTarif.tarif_kerja_praktek : 150000)),
+                                        honor: parseFloat(d.tarif_kerja_praktek || (currentEditTarif ? currentEditTarif.tarif_kerja_praktek : 150000))
+                                    });
+                                }
+                            }
+                            renderPenugasanTables();
 
                             // 8C
                             $('#edit_mata_kuliah').val(d.mata_kuliah || '');
@@ -1640,19 +2394,60 @@
 
                             // 8B Breakdown
                             var tot8b = parseFloat(d.total_bimbingan_ta || 0) + parseFloat(d.total_penguji_ta || 0) + parseFloat(d.total_kerja_praktek || 0);
-                            if (tot8b > 0) {
+                            if (tot8b > 0 || (d.rincian_penugasan_ta_kp && d.rincian_penugasan_ta_kp.length > 0)) {
                                 html += `
                                     <div class="card border-primary mb-3">
                                         <div class="card-header bg-primary text-white py-1 px-3">
                                             <strong style="font-size: 8.5pt;"><i class="fas fa-user-graduate mr-1"></i> 8B. Bimbingan & Penguji TA / KP</strong>
                                         </div>
                                         <div class="card-body p-2">
-                                            <table class="table table-sm table-borderless mb-0" style="font-size: 8.5pt;">
+                                            <table class="table table-sm table-borderless mb-2" style="font-size: 8.5pt;">
                                                 <tr><td width="60%">Bimbingan Skripsi/TA:</td><td class="text-right">${d.jml_bimbingan_ta} mhs × Rp ${parseFloat(d.tarif_bimbingan_ta || 0).toLocaleString('id-ID')} = <strong>Rp ${parseFloat(d.total_bimbingan_ta || 0).toLocaleString('id-ID')}</strong></td></tr>
                                                 <tr><td>Penguji Sidang TA:</td><td class="text-right">${d.jml_penguji_ta} mhs × Rp ${parseFloat(d.tarif_penguji_ta || 0).toLocaleString('id-ID')} = <strong>Rp ${parseFloat(d.total_penguji_ta || 0).toLocaleString('id-ID')}</strong></td></tr>
                                                 <tr><td>Kerja Praktek (KP):</td><td class="text-right">${d.jml_kerja_praktek} mhs × Rp ${parseFloat(d.tarif_kerja_praktek || 0).toLocaleString('id-ID')} = <strong>Rp ${parseFloat(d.total_kerja_praktek || 0).toLocaleString('id-ID')}</strong></td></tr>
                                                 <tr class="border-top font-weight-bold text-primary"><td>Subtotal Honor Bimbing & Uji:</td><td class="text-right">Rp ${tot8b.toLocaleString('id-ID')}</td></tr>
                                             </table>
+                                `;
+
+                                // If assignment detail items exist, show list
+                                if (d.rincian_penugasan_ta_kp && Array.isArray(d.rincian_penugasan_ta_kp) && d.rincian_penugasan_ta_kp.length > 0) {
+                                    html += `
+                                        <div class="table-responsive border rounded mt-2">
+                                            <table class="table table-xs table-striped mb-0" style="font-size: 7.5pt;">
+                                                <thead class="bg-light">
+                                                    <tr>
+                                                        <th>Kategori</th>
+                                                        <th>Mahasiswa / NIM</th>
+                                                        <th>Judul Penugasan</th>
+                                                        <th>Peran</th>
+                                                        <th>Tanggal</th>
+                                                        <th class="text-right">Honor</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                    `;
+                                    d.rincian_penugasan_ta_kp.forEach(function(item) {
+                                        var isKp = (item.jenis || '').toLowerCase() === 'kp';
+                                        var katBadge = isKp ? '<span class="badge badge-secondary">KP</span>' : '<span class="badge badge-info">TA</span>';
+                                        html += `
+                                            <tr>
+                                                <td>${katBadge}</td>
+                                                <td><strong>${item.nama_mhs || '-'}</strong> ${item.nim ? '(' + item.nim + ')' : ''}</td>
+                                                <td>${item.judul || '-'}</td>
+                                                <td>${item.peran || '-'}</td>
+                                                <td>${item.tanggal || '-'}</td>
+                                                <td class="text-right font-weight-bold">Rp ${parseFloat(item.honor || item.tarif || 0).toLocaleString('id-ID')}</td>
+                                            </tr>
+                                        `;
+                                    });
+                                    html += `
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    `;
+                                }
+
+                                html += `
                                         </div>
                                     </div>
                                 `;

@@ -50,6 +50,11 @@ class DataDosenTendik extends Authenticatable
         return $this->hasMany(DataJadwalPiket::class, 'data_dosen_tendik_id');
     }
 
+    public function kpiPegawaiIndikators()
+    {
+        return $this->hasMany(KpiPegawaiIndikator::class, 'pegawai_id');
+    }
+
     /**
      * Mengambil Nomor Induk Pegawai (fallback dari NIP, NIK, atau NIDN)
      */

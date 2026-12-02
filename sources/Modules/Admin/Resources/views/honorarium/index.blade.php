@@ -322,6 +322,31 @@
             border-radius: var(--tsu-radius, 8px) !important;
             border: 1px solid var(--tsu-border-gray, #e2e8f0) !important;
         }
+
+        /* Modal Scrollable Fix */
+        #modal-edit .modal-dialog-scrollable .modal-content {
+            max-height: 88vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #modal-edit .modal-dialog-scrollable .modal-content > form {
+            display: flex;
+            flex-direction: column;
+            max-height: 88vh;
+            height: 100%;
+            overflow: hidden;
+            margin-bottom: 0;
+        }
+        #modal-edit .modal-dialog-scrollable .modal-body {
+            overflow-y: auto !important;
+            max-height: calc(88vh - 140px);
+            flex: 1 1 auto;
+        }
+        #modal-edit .modal-dialog-scrollable .modal-header,
+        #modal-edit .modal-dialog-scrollable .modal-footer {
+            flex-shrink: 0;
+        }
     </style>
 @endsection
 

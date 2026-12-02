@@ -11,6 +11,8 @@ use App\Models\MasterPeriodeSurvey;
 use App\Models\MasterAspekSurvey;
 use App\Models\SurveyLayananResponse;
 use App\Models\SurveyPelatihanResponse;
+use App\Models\Training;
+use App\Models\TrainingEvaluasiAtasan;
 use App\Models\TrainingPeserta;
 use App\Services\TrainingSyncRoadmapService;
 use App\Services\TsuErrorHandlerService;
@@ -279,19 +281,17 @@ class SurveyController extends MiddlewareController
      */
 
     /**
-     * Daftar Pelatihan Saya yang perlu/telah diisi survei kepuasannya
-    /**
-     * Daftar Pelatihan Saya yang perlu/telah diisi survei kepuasannya (Split Layout Mockup 11)
+     * Dashboard Monev Evaluasi Pelatihan 3 Level & Pengisian Survei Mandiri
      */
-    public function pelatihanIndex(Request $request)
+    public function pelatihanIndex(?Request $request = null)
     {
+        $request = $request ?? request();
         $user = Auth::user();
         $karyawan = $this->getKaryawanProfile($user);
 
-        // Hanya tampilkan pelatihan yang diikuti oleh pegawai yang sedang login
+        // Pelatihan yang diikuti oleh pegawai yang sedang login (untuk Tab Mandiri / ESS)
         $karyawanId = $karyawan ? $karyawan->id : null;
-
-        $pesertaList = TrainingPeserta::with(['training', 'surveyResponse', 'karyawan'])
+        $pesertaList = TrainingPeserta::with(['training', 'surveyResponse', 'karyawan.unit', 'evaluasiAtasan'])
             ->where('karyawan_id', $karyawanId)
             ->orderBy('created_at', 'desc')
             ->get();
@@ -302,14 +302,105 @@ class SurveyController extends MiddlewareController
         $persenTelah = $totalPelatihan > 0 ? round(($telahDisurvei / $totalPelatihan) * 100) : 0;
         $persenBelum = $totalPelatihan > 0 ? round(($belumDisurvei / $totalPelatihan) * 100) : 0;
 
-        // Ambil pelatihan aktif terpilih untuk panel detail (kanan)
         $selectedId = $request->input('selected_id', optional($pesertaList->first())->id);
         $selectedPeserta = $pesertaList->firstWhere('id', $selectedId) ?? $pesertaList->first();
 
         $aspekList = MasterAspekSurvey::training()->active()->ordered()->get();
 
+        // Rekapitulasi Evaluasi Pelatihan SDM (Untuk Monev 3 Level)
+        $allTrainings = Training::with([
+            'pesertas.karyawan.unit',
+            'pesertas.surveyResponse',
+            'pesertas.evaluasiAtasan.atasan',
+            'trainingPlan'
+        ])->orderBy('tanggal_mulai', 'desc')->get();
+
+        $selectedTrainingId = $request->input('training_id', optional($allTrainings->first())->id);
+        $selectedTraining = $allTrainings->firstWhere('id', $selectedTrainingId) ?? $allTrainings->first();
+
+        // Hitung Metrik 3 Level untuk $selectedTraining
+        $level1Stats = [
+            'total_peserta'   => 0,
+            'terisi_survei'   => 0,
+            'persen_terisi'   => 0,
+            'avg_materi'      => 0,
+            'avg_narasumber'  => 0,
+            'avg_fasilitas'   => 0,
+            'avg_relevansi'   => 0,
+            'avg_total'       => 0,
+        ];
+
+        $level2Stats = [
+            'total_peserta'     => 0,
+            'terisi_test'       => 0,
+            'persen_terisi'     => 0,
+            'avg_pre_test'      => 0,
+            'avg_post_test'     => 0,
+            'avg_learning_gain' => 0,
+        ];
+
+        $level3Stats = [
+            'total_peserta'       => 0,
+            'terevaluasi_atasan'  => 0,
+            'persen_terevaluasi'  => 0,
+            'avg_skor_atasan'     => 0,
+            'sangat_berdampak'    => 0,
+            'cukup_berdampak'     => 0,
+            'kurang_berdampak'    => 0,
+        ];
+
+        if ($selectedTraining && $selectedTraining->pesertas->isNotEmpty()) {
+            $pesertas = $selectedTraining->pesertas;
+            $totPeserta = $pesertas->count();
+
+            // Level 1: Kepuasan
+            $surveyResponses = $pesertas->pluck('surveyResponse')->filter();
+            $totSurvey = $surveyResponses->count();
+            $level1Stats['total_peserta'] = $totPeserta;
+            $level1Stats['terisi_survei'] = $totSurvey;
+            $level1Stats['persen_terisi'] = $totPeserta > 0 ? round(($totSurvey / $totPeserta) * 100) : 0;
+            if ($totSurvey > 0) {
+                $level1Stats['avg_materi']     = round($surveyResponses->avg('skor_materi'), 2);
+                $level1Stats['avg_narasumber'] = round($surveyResponses->avg('skor_narasumber'), 2);
+                $level1Stats['avg_fasilitas']  = round($surveyResponses->avg('skor_fasilitas'), 2);
+                $level1Stats['avg_relevansi']  = round($surveyResponses->avg('skor_relevansi'), 2);
+                $level1Stats['avg_total']      = round(($level1Stats['avg_materi'] + $level1Stats['avg_narasumber'] + $level1Stats['avg_fasilitas'] + $level1Stats['avg_relevansi']) / 4, 2);
+            }
+
+            // Level 2: Pembelajaran (Pre & Post Test)
+            $testedPesertas = $pesertas->filter(fn($p) => $p->nilai_post_test !== null);
+            $totTested = $testedPesertas->count();
+            $level2Stats['total_peserta'] = $totPeserta;
+            $level2Stats['terisi_test'] = $totTested;
+            $level2Stats['persen_terisi'] = $totPeserta > 0 ? round(($totTested / $totPeserta) * 100) : 0;
+            if ($totTested > 0) {
+                $level2Stats['avg_pre_test']      = round($testedPesertas->avg('nilai_pre_test'), 2);
+                $level2Stats['avg_post_test']     = round($testedPesertas->avg('nilai_post_test'), 2);
+                $level2Stats['avg_learning_gain'] = round($level2Stats['avg_post_test'] - $level2Stats['avg_pre_test'], 2);
+            }
+
+            // Level 3: Evaluasi Penerapan oleh Atasan
+            $evaluasiAtasans = $pesertas->pluck('evaluasiAtasan')->filter();
+            $totEvaluasi = $evaluasiAtasans->count();
+            $level3Stats['total_peserta'] = $totPeserta;
+            $level3Stats['terevaluasi_atasan'] = $totEvaluasi;
+            $level3Stats['persen_terevaluasi'] = $totPeserta > 0 ? round(($totEvaluasi / $totPeserta) * 100) : 0;
+            if ($totEvaluasi > 0) {
+                $level3Stats['avg_skor_atasan']  = round($evaluasiAtasans->avg('rata_rata_skor'), 2);
+                $level3Stats['sangat_berdampak'] = $evaluasiAtasans->where('kategori_dampak', 'Sangat Berdampak')->count();
+                $level3Stats['cukup_berdampak']  = $evaluasiAtasans->where('kategori_dampak', 'Cukup Berdampak')->count();
+                $level3Stats['kurang_berdampak'] = $evaluasiAtasans->where('kategori_dampak', 'Kurang Berdampak')->count();
+            }
+        }
+
+        // Daftar Dosen & Tendik untuk opsi Atasan Evaluator
+        $pejabatList = DataDosenTendik::where('is_active', 1)
+            ->with('unit')
+            ->orderBy('nama', 'asc')
+            ->get();
+
         return view('admin::survey.pelatihan_index', [
-            'title'            => 'Survey Kepuasan Training',
+            'title'            => 'Evaluasi Pelatihan',
             'pesertaList'      => $pesertaList,
             'selectedPeserta'  => $selectedPeserta,
             'karyawan'         => $karyawan,
@@ -319,6 +410,12 @@ class SurveyController extends MiddlewareController
             'belumDisurvei'    => $belumDisurvei,
             'persenTelah'      => $persenTelah,
             'persenBelum'      => $persenBelum,
+            'allTrainings'     => $allTrainings,
+            'selectedTraining' => $selectedTraining,
+            'level1Stats'      => $level1Stats,
+            'level2Stats'      => $level2Stats,
+            'level3Stats'      => $level3Stats,
+            'pejabatList'      => $pejabatList,
         ]);
     }
 
@@ -438,6 +535,107 @@ class SurveyController extends MiddlewareController
             }
             return back()->withInput()->with('error', 'Gagal menyimpan survei: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Update Skor Evaluasi Pembelajaran (Level 2: Pre-Test & Post-Test)
+     */
+    public function updateLearningScore(Request $request, $pesertaId)
+    {
+        $this->guard('edit', 'admin:survey');
+
+        $peserta = TrainingPeserta::findOrFail($pesertaId);
+
+        $request->validate([
+            'nilai_pre_test'       => 'nullable|numeric|min:0|max:100',
+            'nilai_post_test'      => 'nullable|numeric|min:0|max:100',
+            'catatan_pembelajaran' => 'nullable|string|max:500',
+        ]);
+
+        $pre = $request->filled('nilai_pre_test') ? (float) $request->nilai_pre_test : null;
+        $post = $request->filled('nilai_post_test') ? (float) $request->nilai_post_test : null;
+        $gain = ($post !== null && $pre !== null) ? round($post - $pre, 2) : null;
+
+        $peserta->update([
+            'nilai_pre_test'       => $pre,
+            'nilai_post_test'      => $post,
+            'learning_gain'        => $gain,
+            'catatan_pembelajaran' => $request->catatan_pembelajaran,
+        ]);
+
+        return back()->with('success', 'Skor evaluasi pembelajaran (Pre-Test & Post-Test) peserta berhasil diperbarui.');
+    }
+
+    /**
+     * Ambil Data Evaluasi Penerapan oleh Atasan (Level 3 - JSON)
+     */
+    public function getEvaluasiAtasan($pesertaId)
+    {
+        $this->guard('view', 'admin:survey');
+
+        $peserta = TrainingPeserta::with(['karyawan.unit', 'training', 'evaluasiAtasan.atasan'])->findOrFail($pesertaId);
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => [
+                'peserta'         => $peserta,
+                'evaluasi_atasan' => $peserta->evaluasiAtasan,
+            ]
+        ]);
+    }
+
+    /**
+     * Simpan / Perbarui Form Evaluasi Penerapan Pasca Pelatihan 30–90 Hari oleh Atasan (Level 3)
+     */
+    public function submitEvaluasiAtasan(Request $request, $pesertaId)
+    {
+        $this->guard('edit', 'admin:survey');
+
+        $peserta = TrainingPeserta::findOrFail($pesertaId);
+
+        $request->validate([
+            'nama_atasan'               => 'required|string|max:255',
+            'jabatan_atasan'            => 'nullable|string|max:255',
+            'atasan_id'                 => 'nullable|uuid|exists:data_dosen_tendiks,id',
+            'periode_evaluasi'          => 'required|in:30 Hari,60 Hari,90 Hari',
+            'tanggal_evaluasi'          => 'required|date',
+            'skor_penerapan_materi'     => 'required|integer|min:1|max:5',
+            'skor_peningkatan_kinerja'  => 'required|integer|min:1|max:5',
+            'skor_inisiatif_solusi'     => 'required|integer|min:1|max:5',
+            'skor_berbagi_pengetahuan'  => 'required|integer|min:1|max:5',
+            'kategori_dampak'           => 'required|in:Sangat Berdampak,Cukup Berdampak,Kurang Berdampak',
+            'catatan_atasan'            => 'nullable|string',
+            'rekomendasi_tindak_lanjut' => 'nullable|string',
+        ]);
+
+        $avgSkor = round((
+            $request->skor_penerapan_materi +
+            $request->skor_peningkatan_kinerja +
+            $request->skor_inisiatif_solusi +
+            $request->skor_berbagi_pengetahuan
+        ) / 4, 2);
+
+        TrainingEvaluasiAtasan::updateOrCreate(
+            ['training_peserta_id' => $peserta->id],
+            [
+                'atasan_id'                 => $request->atasan_id ?: null,
+                'nama_atasan'               => $request->nama_atasan,
+                'jabatan_atasan'            => $request->jabatan_atasan,
+                'periode_evaluasi'          => $request->periode_evaluasi,
+                'tanggal_evaluasi'          => $request->tanggal_evaluasi,
+                'skor_penerapan_materi'     => $request->skor_penerapan_materi,
+                'skor_peningkatan_kinerja'  => $request->skor_peningkatan_kinerja,
+                'skor_inisiatif_solusi'     => $request->skor_inisiatif_solusi,
+                'skor_berbagi_pengetahuan'  => $request->skor_berbagi_pengetahuan,
+                'rata_rata_skor'            => $avgSkor,
+                'kategori_dampak'           => $request->kategori_dampak,
+                'catatan_atasan'            => $request->catatan_atasan,
+                'rekomendasi_tindak_lanjut' => $request->rekomendasi_tindak_lanjut,
+                'status'                    => 'Selesai',
+            ]
+        );
+
+        return back()->with('success', 'Form evaluasi penerapan pasca pelatihan oleh atasan berhasil disimpan.');
     }
 
     /**

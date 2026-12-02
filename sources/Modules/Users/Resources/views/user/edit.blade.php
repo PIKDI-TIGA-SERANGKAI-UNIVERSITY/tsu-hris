@@ -65,7 +65,7 @@
                                         class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <div class="text-muted small"><i class="fas fa-building mr-2"></i> Unit Kerja</div>
                                     <div class="text-right">
-                                        @if($user->hasRole('dosen'))
+                                        @if($user->hasRole(['dosen', 'dosen tetap', 'dosen tidak tetap']))
                                             <span class="small">Dosen Pengajar</span>
                                         @elseif($user->hasRole('mahasiswa'))
                                             <span class="small">Mahasiswa Aktif</span>

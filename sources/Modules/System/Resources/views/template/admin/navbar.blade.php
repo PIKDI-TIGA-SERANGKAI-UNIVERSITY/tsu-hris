@@ -30,11 +30,14 @@
             $notifhonorarium = session('notifhonorarium', 0);
             $notifhonorarium_url = session('notifhonorarium_url', route('admin.honorarium.index'));
             $notifperubahandata = session('notifperubahandata', 0);
+            $notifruangan = session('notifruangan', 0);
+            $notifarmada = session('notifarmada', 0);
+            $notifsurattugas = session('notifsurattugas', 0);
 
             $dbUnreadNotifs = auth()->user()->unreadNotifications()->take(5)->get();
             $dbUnreadCount = auth()->user()->unreadNotifications()->count();
 
-            $all = $notifcutiatasan + $notifizinatasan + $notifcutihrd + $notifizinhrd + $notiflemburatasan + $notiflemburhrd + $notifpayroll + $notifhonorarium + $notifperubahandata + $dbUnreadCount;
+            $all = $notifcutiatasan + $notifizinatasan + $notifcutihrd + $notifizinhrd + $notiflemburatasan + $notiflemburhrd + $notifpayroll + $notifhonorarium + $notifperubahandata + $notifruangan + $notifarmada + $notifsurattugas + $dbUnreadCount;
         @endphp
         <li class="nav-item dropdown" id="tsu-notif-dropdown">
             <a class="nav-link tsu-notif-trigger" data-toggle="dropdown" href="#" id="notif-bell-btn">
@@ -180,6 +183,48 @@
                             <div class="tsu-notif-item__sub">Menunggu verifikasi SDM</div>
                         </div>
                         <span class="tsu-notif-item__badge tsu-notif-item__badge--warning" id="badge-notif-perubahan-data">{{ $notifperubahandata }}</span>
+                    </a>
+                    @endif
+
+                    {{-- Item: Approval Peminjaman Ruangan (Tahap 4) --}}
+                    @if(Route::has('admin.approval-ruangan.index'))
+                    <a href="{{ route('admin.approval-ruangan.index') }}" class="tsu-notif-item" id="ruangan-item" {!! $notifruangan > 0 ? '' : 'style="display:none;"' !!}>
+                        <span class="tsu-notif-item__icon" style="background:#fef3c7; color:#d97706;">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                        </span>
+                        <div class="tsu-notif-item__content">
+                            <div class="tsu-notif-item__title">Peminjaman Ruangan</div>
+                            <div class="tsu-notif-item__sub">Menunggu persetujuan Anda</div>
+                        </div>
+                        <span class="tsu-notif-item__badge tsu-notif-item__badge--warning" id="badge-notif-ruangan">{{ $notifruangan }}</span>
+                    </a>
+                    @endif
+
+                    {{-- Item: Approval Peminjaman Armada (Tahap 4) --}}
+                    @if(Route::has('admin.approval-armada.index'))
+                    <a href="{{ route('admin.approval-armada.index') }}" class="tsu-notif-item" id="armada-item" {!! $notifarmada > 0 ? '' : 'style="display:none;"' !!}>
+                        <span class="tsu-notif-item__icon" style="background:#e0f2fe; color:#0284c7;">
+                            <i class="fas fa-shuttle-van"></i>
+                        </span>
+                        <div class="tsu-notif-item__content">
+                            <div class="tsu-notif-item__title">Peminjaman Armada</div>
+                            <div class="tsu-notif-item__sub">Menunggu persetujuan Anda</div>
+                        </div>
+                        <span class="tsu-notif-item__badge tsu-notif-item__badge--info" id="badge-notif-armada">{{ $notifarmada }}</span>
+                    </a>
+                    @endif
+
+                    {{-- Item: Surat Tugas Pending (Tahap 2) --}}
+                    @if(Route::has('admin.surat-tugas.index'))
+                    <a href="{{ route('admin.surat-tugas.index') }}" class="tsu-notif-item" id="surat-tugas-item" {!! $notifsurattugas > 0 ? '' : 'style="display:none;"' !!}>
+                        <span class="tsu-notif-item__icon" style="background:#e0e7ff; color:#4f46e5;">
+                            <i class="fas fa-briefcase"></i>
+                        </span>
+                        <div class="tsu-notif-item__content">
+                            <div class="tsu-notif-item__title">Persetujuan Surat Tugas</div>
+                            <div class="tsu-notif-item__sub">Menunggu validasi tugas</div>
+                        </div>
+                        <span class="tsu-notif-item__badge tsu-notif-item__badge--purple" id="badge-notif-surat-tugas">{{ $notifsurattugas }}</span>
                     </a>
                     @endif
 

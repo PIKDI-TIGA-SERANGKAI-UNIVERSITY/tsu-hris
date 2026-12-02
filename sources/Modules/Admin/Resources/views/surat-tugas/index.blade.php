@@ -217,7 +217,15 @@
                     <div class="row">
                         <div class="col-md-6 form-group">
                             <label class="font-weight-bold">Nomor Surat Tugas <span class="text-danger">*</span></label>
-                            <input type="text" name="nomor_surat" id="nomor_surat" class="form-control" placeholder="Contoh: ST/024/TSU/IX/2026" required>
+                            <div class="input-group">
+                                <input type="text" name="nomor_surat" id="nomor_surat" class="form-control" placeholder="Contoh: 001.A/ST/REK/X/2026" required>
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-outline-secondary" id="btnAutoNoSt" title="Generate nomor resmi otomatis dari Buku Register">
+                                        <i class="fas fa-bolt text-warning mr-1"></i> Auto No
+                                    </button>
+                                </div>
+                            </div>
+                            <small class="text-muted">Klik <strong>Auto No</strong> untuk mengisi nomor resmi sesuai Buku Register TSU.</small>
                         </div>
                         <div class="col-md-6 form-group">
                             <label class="font-weight-bold">Pegawai yang Ditugaskan <span class="text-danger">*</span></label>
@@ -229,6 +237,22 @@
                                     </option>
                                 @endforeach
                             </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label class="font-weight-bold">Kategori Penugasan <span class="text-danger">*</span></label>
+                            <select name="kategori_penugasan" id="kategori_penugasan" class="form-control" required>
+                                <option value="Inisiasi Universitas">Inisiasi Universitas (Dosen / Tendik)</option>
+                                <option value="Urusan Fakultas/Unit">Urusan Fakultas / Program Studi</option>
+                                <option value="Permohonan Pribadi">Permohonan Mandiri Pegawai</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label class="font-weight-bold">Pejabat Pemberi Tugas</label>
+                            <input type="text" name="pejabat_pemberi_tugas" id="pejabat_pemberi_tugas" class="form-control" placeholder="Contoh: Rektor / Wakil Rektor II / Dekan">
                         </div>
                     </div>
 
@@ -255,15 +279,12 @@
                     </div>
 
                     <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label class="font-weight-bold">Pejabat Pemberi Tugas</label>
-                            <input type="text" name="pejabat_pemberi_tugas" id="pejabat_pemberi_tugas" class="form-control" placeholder="Contoh: Rektor / Wakil Rektor II / Dekan">
-                        </div>
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-12 form-group">
                             <label class="font-weight-bold">Status Surat Tugas <span class="text-danger">*</span></label>
                             <select name="status" id="status" class="form-control" required>
-                                <option value="Disetujui">Disetujui (Otomatis tercatat DL)</option>
+                                <option value="Disetujui">Disetujui (Otomatis tercatat DL & Transport Aktif)</option>
                                 <option value="Menunggu">Menunggu Persetujuan</option>
+                                <option value="Ditolak">Ditolak</option>
                                 <option value="Selesai">Selesai</option>
                                 <option value="Dibatalkan">Dibatalkan</option>
                             </select>
@@ -285,6 +306,35 @@
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
                     <button type="submit" class="btn btn-primary" id="btnSimpanTugas">
                         <i class="fas fa-save mr-1"></i> Simpan Surat Tugas
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tolak Surat Tugas -->
+<div class="modal fade" id="modalRejectTugas" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form id="formRejectTugas">
+                @csrf
+                <input type="hidden" id="reject_tugas_id" name="id">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title font-weight-bold"><i class="fas fa-times-circle mr-1"></i> Tolak Pengajuan Surat Tugas</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Anda akan menolak pengajuan surat tugas <strong id="reject_info_text">-</strong>.</p>
+                    <div class="form-group">
+                        <label class="font-weight-bold">Alasan Penolakan <span class="text-danger">*</span></label>
+                        <textarea name="alasan_penolakan" id="alasan_penolakan" class="form-control" rows="3" placeholder="Tuliskan alasan penolakan secara jelas agar diketahui oleh pemohon..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger" id="btnSubmitReject">
+                        <i class="fas fa-paper-plane mr-1"></i> Konfirmasi Penolakan
                     </button>
                 </div>
             </form>
@@ -321,10 +371,10 @@
             },
             columns: [
                 { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false, className: 'text-center' },
-                { data: 'nomor_surat', name: 'nomor_surat', className: 'font-weight-bold' },
+                { data: 'nomor_surat_formatted', name: 'nomor_surat' },
                 { data: 'pegawai_info', name: 'pegawai_info' },
                 { data: 'rentang_tanggal', name: 'rentang_tanggal' },
-                { data: 'keperluan', name: 'keperluan' },
+                { data: 'keperluan_formatted', name: 'keperluan' },
                 { data: 'status_badge', name: 'status_badge', className: 'text-center' },
                 { data: 'berkas_btn', name: 'berkas_btn', className: 'text-center', orderable: false, searchable: false },
                 { data: 'aksi', name: 'aksi', className: 'text-center', orderable: false, searchable: false }
@@ -351,8 +401,36 @@
             $('#tugas_id').val('');
             $('#modalTitle').html('<i class="fas fa-plus-circle mr-1"></i> Penerbitan Surat Tugas Baru');
             $('#data_dosen_tendik_id').val('').trigger('change');
+            $('#kategori_penugasan').val('Inisiasi Universitas');
             $('#status').val('Disetujui');
             $('#modalSuratTugas').modal('show');
+        });
+
+        // Auto Generate Nomor Surat Tugas
+        $('#btnAutoNoSt').click(function() {
+            var btn = $(this);
+            var tgl = $('#tanggal_mulai').val() || new Date().toISOString().slice(0, 10);
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+
+            $.get("{{ route('admin.surat-tugas.preview-nomor-st') }}", {
+                kode_unit: 'REK',
+                tanggal_surat: tgl
+            }, function(res) {
+                if (res.success) {
+                    $('#nomor_surat').val(res.nomor);
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Nomor Dibuat',
+                        text: 'Nomor surat otomatis berhasil di-generate: ' + res.nomor,
+                        timer: 1800,
+                        showConfirmButton: false
+                    });
+                }
+            }).fail(function() {
+                Swal.fire('Error', 'Gagal generate nomor surat otomatis.', 'error');
+            }).always(function() {
+                btn.prop('disabled', false).html('<i class="fas fa-bolt text-warning mr-1"></i> Auto No');
+            });
         });
 
         // Edit
@@ -364,6 +442,7 @@
                     $('#tugas_id').val(d.id);
                     $('#nomor_surat').val(d.nomor_surat);
                     $('#data_dosen_tendik_id').val(d.data_dosen_tendik_id).trigger('change');
+                    $('#kategori_penugasan').val(d.kategori_penugasan || 'Inisiasi Universitas');
                     $('#tanggal_mulai').val(d.tanggal_mulai ? d.tanggal_mulai.substring(0, 10) : '');
                     $('#tanggal_selesai').val(d.tanggal_selesai ? d.tanggal_selesai.substring(0, 10) : '');
                     $('#keperluan').val(d.keperluan);
@@ -374,6 +453,93 @@
 
                     $('#modalTitle').html('<i class="fas fa-edit mr-1"></i> Edit Surat Tugas: ' + d.nomor_surat);
                     $('#modalSuratTugas').modal('show');
+                }
+            });
+        });
+
+        // Approve Surat Tugas Mandiri
+        $(document).on('click', '.btn-approve-tugas', function() {
+            var id = $(this).data('id');
+            var nomor = $(this).data('nomor');
+
+            Swal.fire({
+                title: 'Setujui Surat Tugas?',
+                text: 'Pengajuan akan disetujui, nomor resmi TSU akan diterbitkan otomatis jika belum ada, dan status Dinas Luar (DL) pegawai akan aktif.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#094b54',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: '<i class="fas fa-check mr-1"></i> Ya, Setujui',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: "{{ url('admin/surat-tugas') }}/" + id + "/approve",
+                        type: 'POST',
+                        data: {
+                            _token: "{{ csrf_token() }}"
+                        },
+                        success: function(res) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Disetujui!',
+                                text: res.message,
+                                timer: 2500,
+                                showConfirmButton: false
+                            });
+                            table.draw();
+                        },
+                        error: function(xhr) {
+                            var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Gagal menyetujui surat tugas.';
+                            Swal.fire('Gagal', msg, 'error');
+                        }
+                    });
+                }
+            });
+        });
+
+        // Reject Surat Tugas Mandiri
+        $(document).on('click', '.btn-reject-tugas', function() {
+            var id = $(this).data('id');
+            var nomor = $(this).data('nomor');
+
+            $('#reject_tugas_id').val(id);
+            $('#reject_info_text').text('(' + nomor + ')');
+            $('#alasan_penolakan').val('');
+            $('#modalRejectTugas').modal('show');
+        });
+
+        $('#formRejectTugas').submit(function(e) {
+            e.preventDefault();
+            var id = $('#reject_tugas_id').val();
+            var alasan = $('#alasan_penolakan').val();
+
+            $('#btnSubmitReject').prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Mengirim...');
+
+            $.ajax({
+                url: "{{ url('admin/surat-tugas') }}/" + id + "/reject",
+                type: 'POST',
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    alasan_penolakan: alasan
+                },
+                success: function(res) {
+                    $('#modalRejectTugas').modal('hide');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Ditolak',
+                        text: res.message,
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    table.draw();
+                },
+                error: function(xhr) {
+                    var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Gagal menolak surat tugas.';
+                    Swal.fire('Gagal', msg, 'error');
+                },
+                complete: function() {
+                    $('#btnSubmitReject').prop('disabled', false).html('<i class="fas fa-paper-plane mr-1"></i> Konfirmasi Penolakan');
                 }
             });
         });

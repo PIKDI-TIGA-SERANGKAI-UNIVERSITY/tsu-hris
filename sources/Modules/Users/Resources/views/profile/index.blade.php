@@ -175,6 +175,14 @@
                                         @endif
                                     </a>
                                 </li>
+                                <li class="nav-item">
+                                    <a class="tsu-notif-tab" href="#riwayat_pelatihan" data-toggle="tab" id="tab-riwayat-pelatihan">
+                                        <i class="fas fa-graduation-cap mr-1"></i> Pelatihan & Sertifikat
+                                        @if(isset($riwayatPelatihan) && $riwayatPelatihan->count() > 0)
+                                            <span class="badge badge-info ml-1 shadow-sm">{{ $riwayatPelatihan->count() }}</span>
+                                        @endif
+                                    </a>
+                                </li>
                                 @endif
                             </ul>
                         </div>
@@ -542,6 +550,197 @@
                                             </div>
                                         @endif
                                     </div>
+                                </div>
+                                @endif
+
+                                {{-- TAB 4: RIWAYAT PELATIHAN & SERTIFIKAT (TAHAP 4) --}}
+                                @if($karyawan)
+                                <div class="tab-pane" id="riwayat_pelatihan">
+                                    {{-- Banner Info --}}
+                                    <div class="tsu-callout tsu-callout--info mb-3">
+                                        <div class="tsu-callout__icon"><i class="fas fa-graduation-cap"></i></div>
+                                        <div>
+                                            <div class="tsu-callout__title">Portofolio Pelatihan & Sertifikat Kompetensi</div>
+                                            <div class="tsu-callout__text">Riwayat seluruh kegiatan pelatihan yang Anda ikuti, status evaluasi 3 tingkat (kepuasan, pembelajaran, penerapan kerja), serta akses langsung ke berkas sertifikat digital Anda.</div>
+                                        </div>
+                                    </div>
+
+                                    @php
+                                        $totPelatihan = isset($riwayatPelatihan) ? $riwayatPelatihan->count() : 0;
+                                        $totSertifikat = isset($riwayatPelatihan) ? $riwayatPelatihan->whereNotNull('sertifikat_file')->count() : 0;
+                                        $avgGain = (isset($riwayatPelatihan) && $riwayatPelatihan->whereNotNull('learning_gain')->count() > 0)
+                                            ? round($riwayatPelatihan->whereNotNull('learning_gain')->avg('learning_gain'), 1)
+                                            : null;
+                                    @endphp
+
+                                    {{-- 3 Mini Summary Stat Cards --}}
+                                    <div class="row mb-3">
+                                        <div class="col-md-4 col-12 mb-2 mb-md-0">
+                                            <div class="p-3 bg-light border rounded d-flex align-items-center justify-content-between" style="border-radius: 10px;">
+                                                <div>
+                                                    <span class="text-muted small font-weight-bold text-uppercase">Total Pelatihan</span>
+                                                    <h4 class="font-weight-bold text-dark mb-0">{{ $totPelatihan }}</h4>
+                                                    <small class="text-muted">Kegiatan Diikuti</small>
+                                                </div>
+                                                <div class="rounded-circle bg-white shadow-sm d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                                                    <i class="fas fa-chalkboard-teacher text-primary fa-lg"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 col-12 mb-2 mb-md-0">
+                                            <div class="p-3 bg-light border rounded d-flex align-items-center justify-content-between" style="border-radius: 10px;">
+                                                <div>
+                                                    <span class="text-muted small font-weight-bold text-uppercase">Sertifikat Digital</span>
+                                                    <h4 class="font-weight-bold text-success mb-0">{{ $totSertifikat }}</h4>
+                                                    <small class="text-success font-weight-bold">Tervalidasi SDM</small>
+                                                </div>
+                                                <div class="rounded-circle bg-white shadow-sm d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                                                    <i class="fas fa-award text-success fa-lg"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 col-12">
+                                            <div class="p-3 bg-light border rounded d-flex align-items-center justify-content-between" style="border-radius: 10px;">
+                                                <div>
+                                                    <span class="text-muted small font-weight-bold text-uppercase">Gain Kompetensi</span>
+                                                    <h4 class="font-weight-bold text-teal mb-0" style="color: #0d9488;">
+                                                        {{ $avgGain !== null ? ($avgGain >= 0 ? '+' : '') . $avgGain : '-' }}
+                                                    </h4>
+                                                    <small class="text-muted">Rerata Poin Pre-Post Test</small>
+                                                </div>
+                                                <div class="rounded-circle bg-white shadow-sm d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                                                    <i class="fas fa-chart-line text-teal fa-lg" style="color: #0d9488;"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    @if(!isset($riwayatPelatihan) || $riwayatPelatihan->isEmpty())
+                                        <div class="text-center py-5 border rounded bg-white" style="border-radius: 10px;">
+                                            <i class="fas fa-graduation-cap fa-3x text-muted mb-3" style="opacity: 0.3;"></i>
+                                            <h6 class="font-weight-bold text-dark mb-1">Belum Ada Riwayat Pelatihan</h6>
+                                            <p class="text-muted small mb-0">Agenda pelatihan yang Anda ikuti dan sertifikat kelulusan tervalidasi akan otomatis tercatat di sini.</p>
+                                        </div>
+                                    @else
+                                        <div class="table-responsive border rounded bg-white" style="border-radius: 10px;">
+                                            <table class="table table-hover table-striped align-middle mb-0">
+                                                <thead class="thead-light">
+                                                    <tr>
+                                                        <th style="width: 40px;" class="text-center">#</th>
+                                                        <th>Nama Kegiatan Pelatihan</th>
+                                                        <th style="width: 150px;">Penyelenggara & Periode</th>
+                                                        <th style="width: 170px;" class="text-center">Evaluasi 3 Tingkat</th>
+                                                        <th style="width: 150px;" class="text-center">Sertifikat</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach($riwayatPelatihan as $idx => $rp)
+                                                        @php
+                                                            $tr = $rp->training;
+                                                        @endphp
+                                                        <tr>
+                                                            <td class="text-center align-middle font-weight-bold text-muted">{{ $idx + 1 }}</td>
+                                                            <td class="align-middle">
+                                                                <div class="font-weight-bold text-dark" style="font-size: 0.95rem;">
+                                                                    {{ $tr->nama_training ?? '-' }}
+                                                                </div>
+                                                                <div class="d-flex align-items-center flex-wrap gap-1 mt-1">
+                                                                    @if($tr && $tr->trainingPlan)
+                                                                        <span class="badge badge-info text-white px-2 py-0" style="font-size: 0.72rem;">
+                                                                            <i class="fas fa-calendar-check mr-1"></i>Plan: {{ $tr->trainingPlan->nomor_program }}
+                                                                        </span>
+                                                                    @else
+                                                                        <span class="badge badge-light border text-muted px-2 py-0" style="font-size: 0.72rem;">
+                                                                            <i class="fas fa-bolt mr-1"></i>Ad-hoc
+                                                                        </span>
+                                                                    @endif
+                                                                    @if($tr && $tr->kategori)
+                                                                        <span class="badge badge-secondary px-2 py-0 ml-1" style="font-size: 0.72rem;">{{ $tr->kategori }}</span>
+                                                                    @endif
+                                                                    <span class="badge {{ $rp->status_kehadiran == 'Hadir' ? 'badge-success' : 'badge-warning text-dark' }} px-2 py-0 ml-1" style="font-size: 0.72rem;">
+                                                                        {{ $rp->status_kehadiran }}
+                                                                    </span>
+                                                                </div>
+                                                                @if($tr && $tr->lokasi)
+                                                                    <div class="small text-muted mt-1"><i class="fas fa-map-marker-alt text-danger mr-1"></i>{{ $tr->lokasi }}</div>
+                                                                @endif
+                                                            </td>
+                                                            <td class="align-middle">
+                                                                <div class="small font-weight-bold text-dark">
+                                                                    {{ $tr->penyelenggara ?? 'Internal TSU' }}
+                                                                </div>
+                                                                <div class="small text-muted mt-1">
+                                                                    <i class="far fa-calendar-alt text-primary mr-1"></i>
+                                                                    @if($tr && $tr->tanggal_mulai && $tr->tanggal_selesai)
+                                                                        @if($tr->tanggal_mulai->format('Y-m-d') == $tr->tanggal_selesai->format('Y-m-d'))
+                                                                            {{ $tr->tanggal_mulai->translatedFormat('d M Y') }}
+                                                                        @else
+                                                                            {{ $tr->tanggal_mulai->translatedFormat('d M') }} - {{ $tr->tanggal_selesai->translatedFormat('d M Y') }}
+                                                                        @endif
+                                                                    @else
+                                                                        -
+                                                                    @endif
+                                                                </div>
+                                                            </td>
+                                                            <td class="align-middle text-center">
+                                                                {{-- Level 1: Kepuasan --}}
+                                                                <div class="mb-1">
+                                                                    @if($rp->is_survey_filled)
+                                                                        <span class="badge badge-success px-2 py-0" title="Survei Kepuasan Sudah Diisi">
+                                                                            <i class="fas fa-check-circle mr-1"></i> L1: Kepuasan
+                                                                        </span>
+                                                                    @else
+                                                                        <a href="{{ route('admin.survey.pelatihan.index', ['selected_id' => $rp->id]) }}#pane-survei-mandiri" class="badge badge-warning text-dark px-2 py-0" title="Klik untuk Isi Survei Kepuasan">
+                                                                            <i class="fas fa-clock mr-1"></i> L1: Isi Survei
+                                                                        </a>
+                                                                    @endif
+                                                                </div>
+                                                                {{-- Level 2: Pembelajaran --}}
+                                                                <div class="mb-1">
+                                                                    @if($rp->nilai_post_test !== null)
+                                                                        <span class="badge badge-light border text-dark px-2 py-0" title="Pre: {{ $rp->nilai_pre_test }} | Post: {{ $rp->nilai_post_test }}">
+                                                                            L2: Gain {{ ($rp->learning_gain ?? 0) >= 0 ? '+' : '' }}{{ number_format($rp->learning_gain ?? 0, 1) }}
+                                                                        </span>
+                                                                    @else
+                                                                        <span class="badge badge-light border text-muted px-2 py-0">L2: -</span>
+                                                                    @endif
+                                                                </div>
+                                                                {{-- Level 3: Atasan --}}
+                                                                <div>
+                                                                    @if($rp->evaluasiAtasan)
+                                                                        <span class="badge badge-purple text-white px-2 py-0" style="background-color: #7c3aed;" title="Penilaian Atasan: {{ $rp->evaluasiAtasan->kategori_dampak }} (Skor: {{ $rp->evaluasiAtasan->rata_rata_skor }})">
+                                                                            <i class="fas fa-user-tie mr-1"></i> L3: {{ $rp->evaluasiAtasan->kategori_dampak }}
+                                                                        </span>
+                                                                    @else
+                                                                        <span class="badge badge-light border text-muted px-2 py-0">L3: Menunggu</span>
+                                                                    @endif
+                                                                </div>
+                                                            </td>
+                                                            <td class="text-center align-middle">
+                                                                @if($rp->sertifikat_file)
+                                                                    <a href="{{ asset($rp->sertifikat_file) }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 font-weight-bold shadow-sm" title="Lihat Berkas Sertifikat">
+                                                                        <i class="fas fa-certificate text-warning mr-1"></i> Sertifikat
+                                                                    </a>
+                                                                    @if($rp->sertifikat_nomor)
+                                                                        <div class="text-muted small mt-1 font-weight-bold" style="font-size: 0.72rem;">No: {{ $rp->sertifikat_nomor }}</div>
+                                                                    @endif
+                                                                @else
+                                                                    <span class="badge badge-light border text-muted px-2 py-1">
+                                                                        <i class="fas fa-file-excel mr-1"></i> Belum Ada
+                                                                    </span>
+                                                                    <div class="mt-1">
+                                                                        <a href="{{ route('admin.survey.pelatihan.index', ['selected_id' => $rp->id]) }}#pane-survei-mandiri" class="small text-primary font-weight-bold" style="font-size: 0.75rem;">
+                                                                            Upload Sekarang
+                                                                        </a>
+                                                                    </div>
+                                                                @endif
+                                                            </td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    @endif
                                 </div>
                                 @endif
                     </div>

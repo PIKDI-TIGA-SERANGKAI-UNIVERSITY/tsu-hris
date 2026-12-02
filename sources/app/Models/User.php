@@ -96,7 +96,7 @@ class User extends Authenticatable
      */
     public function isDosenTendik()
     {
-        return $this->hasRole(['dosen', 'tendik', 'admin_prodi', 'dekan']);
+        return $this->hasRole(['dosen', 'dosen tetap', 'dosen tidak tetap', 'tendik', 'kaprodi', 'dekan', 'kepala unit', 'rektor', 'wakil rektor', 'admin_prodi']);
     }
 
     /**

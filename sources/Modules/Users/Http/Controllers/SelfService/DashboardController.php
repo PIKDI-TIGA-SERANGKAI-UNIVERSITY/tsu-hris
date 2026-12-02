@@ -154,6 +154,53 @@ class DashboardController extends Controller
                 ->get();
         }
 
+        // 6. Statistik Kepegawaian untuk Stat Card Dashboard
+        $allPegawai = \App\Models\DataDosenTendik::with('statusKaryawan')->get();
+        $totalPegawai = $allPegawai->count();
+        $totalAktif = $allPegawai->where('is_active', 1)->count();
+        $totalNonAktif = $totalPegawai - $totalAktif;
+
+        // Breakdown Dosen
+        $dosenList = $allPegawai->where('tipe_karyawan', 'Dosen');
+        $totalDosen = $dosenList->count();
+        $dosenTetap = $dosenList->filter(fn($p) => $p->isPegawaiTetap())->count();
+        $dosenTidakTetap = $totalDosen - $dosenTetap;
+        $dosenAktif = $dosenList->where('is_active', 1)->count();
+
+        // Breakdown Tendik
+        $tendikList = $allPegawai->where('tipe_karyawan', 'Tendik');
+        $totalTendik = $tendikList->count();
+        $tendikTetap = $tendikList->filter(fn($p) => $p->isPegawaiTetap())->count();
+        $tendikTidakTetap = $totalTendik - $tendikTetap;
+        $tendikAktif = $tendikList->where('is_active', 1)->count();
+
+        // Breakdown Cuti Hari Ini
+        $cutiTahunanCount = $cutiHariIni->filter(function($c) {
+            $nama = strtolower($c->masterCuti->jeniscuti ?? '');
+            return str_contains($nama, 'tahunan') || (!str_contains($nama, 'sakit') && !str_contains($nama, 'melahirkan'));
+        })->count();
+        $cutiSakitCount = $cutiHariIni->filter(function($c) {
+            $nama = strtolower($c->masterCuti->jeniscuti ?? '');
+            return str_contains($nama, 'sakit');
+        })->count();
+
+        $statPegawai = [
+            'total'            => $totalPegawai,
+            'dosen'            => $totalDosen,
+            'tendik'           => $totalTendik,
+            'dosen_tetap'      => $dosenTetap,
+            'dosen_tdk_tetap'  => $dosenTidakTetap,
+            'tendik_tetap'     => $tendikTetap,
+            'tendik_tdk_tetap' => $tendikTidakTetap,
+            'aktif'            => $totalAktif,
+            'non_aktif'        => $totalNonAktif,
+            'dosen_aktif'      => $dosenAktif,
+            'tendik_aktif'     => $tendikAktif,
+            'cuti_hari_ini'    => $cutiHariIni->count(),
+            'cuti_tahunan'     => $cutiTahunanCount,
+            'cuti_sakit'       => $cutiSakitCount,
+        ];
+
         $data = array(
             'title'                  => 'Dashboard HRIS',
             'menu'                   => 'Dashboard',
@@ -170,6 +217,7 @@ class DashboardController extends Controller
             'needsSurveyLayanan'     => $needsSurveyLayanan,
             'aspekLayananList'       => \App\Models\MasterAspekSurvey::layananSdm()->active()->ordered()->get(),
             'pendingTrainingSurveys' => $pendingTrainingSurveys,
+            'statPegawai'            => $statPegawai,
         );
 
         return view('users::selfservice.dashboard', $data);
@@ -213,7 +261,7 @@ class DashboardController extends Controller
             ];
         }
 
-        // 2. Tarik data jadwal piket hari Sabtu dari menu Absensi > Jadwal Piket
+        // 2. Tarik data jadwal piket hari Sabtu dari menu Absensi > Jadwal Piket (Dikelompokkan per Hari agar Rapi)
         $dataPiket = \App\Models\DataJadwalPiket::with(['karyawan.unit'])
             ->where('is_active', true)
             ->when($start && $end, function ($query) use ($start, $end) {
@@ -224,31 +272,43 @@ class DashboardController extends Controller
             })
             ->get();
 
-        foreach ($dataPiket as $piket) {
-            $tgl = Carbon::parse($piket->tanggal_piket);
-            // Sesuai permintaan: tampilkan siapa saja yang piket di hari Sabtu
+        $piketGrouped = $dataPiket->groupBy(function ($item) {
+            return Carbon::parse($item->tanggal_piket)->format('Y-m-d');
+        });
+
+        foreach ($piketGrouped as $tglStr => $piketsOnDate) {
+            $tgl = Carbon::parse($tglStr);
             if ($tgl->isSaturday()) {
-                $karyawan = $piket->karyawan;
-                $nama = $karyawan->nama_lengkap ?? $karyawan->nama ?? 'Pegawai';
-                $jam = '';
-                if ($piket->jam_mulai && $piket->jam_selesai) {
-                    $jam = substr($piket->jam_mulai, 0, 5) . ' - ' . substr($piket->jam_selesai, 0, 5);
-                }
+                $totalPetugas = $piketsOnDate->count();
+                $petugasList = $piketsOnDate->map(function ($piket) {
+                    $karyawan = $piket->karyawan;
+                    $nama = $karyawan->nama_lengkap ?? $karyawan->nama ?? 'Pegawai';
+                    $jam = ($piket->jam_mulai && $piket->jam_selesai)
+                        ? substr($piket->jam_mulai, 0, 5) . ' - ' . substr($piket->jam_selesai, 0, 5)
+                        : '08:00 - 12:00';
+                    return [
+                        'nama'       => $nama,
+                        'nip'        => $karyawan->nomor_induk ?? ($karyawan->nip ?? ($karyawan->nik ?? '-')),
+                        'unit'       => $karyawan->unit->nama_unit ?? '-',
+                        'jam'        => $jam,
+                        'keterangan' => $piket->keterangan ?? '-',
+                    ];
+                })->values()->all();
 
                 $events[] = [
-                    'id'              => 'piket-' . $piket->id,
-                    'title'           => 'Piket: ' . $nama,
-                    'start'           => $tgl->format('Y-m-d'),
-                    'backgroundColor' => '#007bff', // Primary (Biru) untuk membedakan dari libur
+                    'id'              => 'piket-group-' . $tglStr,
+                    'title'           => 'Piket: ' . $totalPetugas . ' Petugas',
+                    'start'           => $tglStr,
+                    'backgroundColor' => '#007bff', // Primary (Biru)
                     'borderColor'     => '#007bff',
                     'textColor'       => '#ffffff',
                     'allDay'          => true,
                     'extendedProps'   => [
-                        'type'        => 'piket',
-                        'nama'        => $nama,
-                        'unit'        => $karyawan->unit->nama_unit ?? '-',
-                        'jam'         => $jam ?: '-',
-                        'keterangan'  => $piket->keterangan ?? '-',
+                        'type'          => 'piket_group',
+                        'tanggal_raw'   => $tglStr,
+                        'tanggal_text'  => $tgl->locale('id')->isoFormat('dddd, D MMMM Y'),
+                        'total_petugas' => $totalPetugas,
+                        'petugas_list'  => $petugasList,
                     ]
                 ];
             }

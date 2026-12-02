@@ -257,7 +257,7 @@ class EmergencyLoginController extends Controller
         }
 
         // Cek jika dia punya profil dosen/tendik yang non-aktif (Proteksi Ekstra Rescue Login)
-        if ($user->hasRole(['dosen', 'tendik'])) {
+        if ($user->hasRole(['dosen', 'dosen tetap', 'dosen tidak tetap', 'tendik', 'kaprodi', 'dekan', 'kepala unit', 'rektor', 'wakil rektor', 'staf sdm', 'staf keuangan', 'staf general affair', 'operator rkat sdm'])) {
             $profil = DataDosenTendik::query()->where('user_id', $user->id)->first();
             if ($profil && $profil->is_active == 0) {
                 return back()

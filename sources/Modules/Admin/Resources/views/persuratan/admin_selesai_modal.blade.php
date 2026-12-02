@@ -1,5 +1,5 @@
 <div class="modal-header bg-success text-white">
-    <h5 class="modal-title font-weight-bold">
+    <h5 class="modal-title font-weight-bold text-white" style="color: #ffffff !important;">
         <i class="fas fa-check-circle mr-2"></i> Terbitkan & Selesaikan Surat: {{ $surat->nomor_tiket }}
     </h5>
     <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
@@ -19,8 +19,15 @@
 
         <div class="form-group mb-3">
             <label class="font-weight-bold text-dark">Nomor Surat Resmi SDM / Keluar <span class="text-danger">*</span></label>
-            <input type="text" name="nomor_surat_keluar" class="form-control" placeholder="Contoh: 154/TSU/SDM-KET/IX/2026" required>
-            <small class="text-muted">Nomor surat resmi yang tercetak pada dokumen fisik/digital.</small>
+            <div class="input-group">
+                <input type="text" name="nomor_surat_keluar" id="nomor_surat_keluar" class="form-control" placeholder="Contoh: 001.A/SKet/SDM/X/2026" required>
+                <div class="input-group-append">
+                    <button type="button" class="btn btn-outline-secondary" id="btnAutoNoSuratKeluar" title="Generate nomor resmi otomatis dari Buku Register">
+                        <i class="fas fa-bolt text-warning mr-1"></i> Auto No
+                    </button>
+                </div>
+            </div>
+            <small class="text-muted">Klik <strong>Auto No</strong> untuk mengisi format nomor resmi sesuai Buku Register TSU.</small>
         </div>
 
         <div class="form-group mb-3">
@@ -44,3 +51,22 @@
         </button>
     </div>
 </form>
+
+<script>
+    $('#btnAutoNoSuratKeluar').click(function() {
+        var btn = $(this);
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+        $.get("{{ route('admin.nomor-surat.preview') }}", {
+            kode_tujuan: 'A',
+            kode_jenis_surat: 'SKet',
+            kode_unit: 'SDM',
+            tanggal_surat: new Date().toISOString().slice(0, 10)
+        }, function(res) {
+            if (res.success && res.data) {
+                $('#nomor_surat_keluar').val(res.data.nomor_surat_lengkap);
+            }
+        }).always(function() {
+            btn.prop('disabled', false).html('<i class="fas fa-bolt text-warning mr-1"></i> Auto No');
+        });
+    });
+</script>

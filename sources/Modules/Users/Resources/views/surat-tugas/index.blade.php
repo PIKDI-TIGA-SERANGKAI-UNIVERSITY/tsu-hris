@@ -171,22 +171,28 @@
                     <h3 class="tsu-card-title">
                         <i class="fas fa-list-alt text-primary"></i> Riwayat &amp; Status Surat Penugasan
                     </h3>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnReloadTable" title="Muat Ulang Data">
-                        <i class="fas fa-sync-alt mr-1"></i> Refresh
-                    </button>
+                    <div class="d-flex align-items-center" style="gap: 0.5rem;">
+                        <button type="button" class="btn btn-sm btn-primary font-weight-bold shadow-sm" data-toggle="modal" data-target="#modalAjukanSuratTugas" style="background-color: #094b54; border-color: #094b54; border-radius: 8px;">
+                            <i class="fas fa-paper-plane mr-1"></i> Ajukan Surat Tugas Mandiri
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnReloadTable" title="Muat Ulang Data">
+                            <i class="fas fa-sync-alt mr-1"></i> Refresh
+                        </button>
+                    </div>
                 </div>
                 <div class="card-body p-3">
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover w-100" id="tableSuratTugasUser">
                             <thead>
                                 <tr>
-                                    <th width="5%" class="text-center">No</th>
+                                    <th width="4%" class="text-center">No</th>
                                     <th width="18%">Nomor Surat</th>
-                                    <th width="20%">Rentang Tanggal</th>
-                                    <th width="27%">Keperluan &amp; Lokasi</th>
-                                    <th width="15%">Pemberi Tugas</th>
+                                    <th width="14%">Kategori</th>
+                                    <th width="18%">Rentang Tanggal</th>
+                                    <th width="24%">Keperluan &amp; Lokasi</th>
+                                    <th width="12%">Pemberi Tugas</th>
                                     <th width="10%" class="text-center">Status</th>
-                                    <th width="10%" class="text-center">Berkas</th>
+                                    <th width="8%" class="text-center">Berkas</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -197,9 +203,104 @@
 
         </div>
     </section>
+
+    <!-- MODAL AJUKAN SURAT TUGAS MANDIRI -->
+    <div class="modal fade" id="modalAjukanSuratTugas" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+            <div class="modal-content" style="border-radius: 12px; overflow: hidden;">
+                <form id="formAjukanSuratTugas" method="POST" enctype="multipart/form-data">
+                    @csrf
+                    <div class="modal-header text-white" style="background-color: #094b54;">
+                        <h5 class="modal-title font-weight-bold">
+                            <i class="fas fa-paper-plane mr-2"></i>Pengajuan Surat Tugas &amp; Dinas Luar Mandiri
+                        </h5>
+                        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="alert alert-info small border-0 mb-3" style="border-radius: 8px;">
+                            <i class="fas fa-info-circle mr-1"></i> <strong>Catatan Penugasan:</strong> Pengajuan ini akan diverifikasi oleh General Affair &amp; SDM. Setelah disetujui, kehadiran Anda otomatis tercatat sebagai <strong>Dinas Luar (DL)</strong> serta berhak memperoleh transport dinas luar.
+                        </div>
+
+                        <div class="row">
+                            <!-- Kategori Penugasan -->
+                            <div class="col-md-6 col-12 mb-3">
+                                <label class="font-weight-bold text-dark small">Kategori Penugasan <span class="text-danger">*</span></label>
+                                <select name="kategori_penugasan" id="kategori_penugasan" class="form-control" required>
+                                    @if(isset($profile) && $profile->tipe_karyawan === 'Dosen')
+                                        <option value="Inisiasi Universitas">Inisiasi Universitas (Penugasan Resmi Rektorat)</option>
+                                        <option value="Urusan Pribadi ke Fakultas">Urusan Pribadi ke Fakultas (Rekomendasi Dekan)</option>
+                                    @else
+                                        <option value="Permohonan Mandiri (Request Tendik)">Permohonan Mandiri (Request Tendik)</option>
+                                        <option value="Inisiasi Universitas">Inisiasi Universitas (Penugasan Resmi Pimpinan)</option>
+                                    @endif
+                                </select>
+                                <small class="text-muted">Dosen: Inisiasi universitas / urusan fakultas. Tendik: Request tugas luar.</small>
+                            </div>
+
+                            <!-- Nomor Surat (Opsional) -->
+                            <div class="col-md-6 col-12 mb-3">
+                                <label class="font-weight-bold text-dark small">Nomor Surat Tugas (Opsional)</label>
+                                <input type="text" name="nomor_surat" class="form-control" placeholder="Kosongkan jika ingin digenerate oleh General Affair">
+                                <small class="text-muted">Isi jika surat tugas telah diterbitkan secara fisik/fakultas.</small>
+                            </div>
+
+                            <!-- Tanggal Mulai & Selesai -->
+                            <div class="col-md-6 col-12 mb-3">
+                                <label class="font-weight-bold text-dark small">Tanggal Mulai Tugas <span class="text-danger">*</span></label>
+                                <input type="date" name="tanggal_mulai" class="form-control" value="{{ date('Y-m-d') }}" required>
+                            </div>
+                            <div class="col-md-6 col-12 mb-3">
+                                <label class="font-weight-bold text-dark small">Tanggal Selesai Tugas <span class="text-danger">*</span></label>
+                                <input type="date" name="tanggal_selesai" class="form-control" value="{{ date('Y-m-d') }}" required>
+                            </div>
+
+                            <!-- Keperluan Tugas -->
+                            <div class="col-12 mb-3">
+                                <label class="font-weight-bold text-dark small">Keperluan / Agenda Dinas Luar <span class="text-danger">*</span></label>
+                                <textarea name="keperluan" class="form-control" rows="2" placeholder="Contoh: Menjadi Narasumber Pelatihan AI di LLDIKTI VI / Mengikuti Rakornas..." required></textarea>
+                            </div>
+
+                            <!-- Lokasi Tugas -->
+                            <div class="col-md-6 col-12 mb-3">
+                                <label class="font-weight-bold text-dark small">Lokasi / Tempat Tugas <span class="text-danger">*</span></label>
+                                <input type="text" name="lokasi_tugas" class="form-control" placeholder="Contoh: Hotel Sahid Solo / Kantor LLDIKTI VI" required>
+                            </div>
+
+                            <!-- Pejabat Pemberi Tugas -->
+                            <div class="col-md-6 col-12 mb-3">
+                                <label class="font-weight-bold text-dark small">Pejabat / Instansi Pemberi Tugas</label>
+                                <input type="text" name="pejabat_pemberi_tugas" class="form-control" placeholder="Contoh: Rektor / Dekan Fakultas / Pimpinan Unit">
+                            </div>
+
+                            <!-- Unggah Berkas Bukti -->
+                            <div class="col-md-6 col-12 mb-3">
+                                <label class="font-weight-bold text-dark small">Unggah Berkas Bukti / Undangan (Opsional)</label>
+                                <input type="file" name="file_surat_tugas" class="form-control-file" accept=".pdf,.jpg,.jpeg,.png">
+                                <small class="text-muted">PDF / JPG / PNG, Max 10MB.</small>
+                            </div>
+
+                            <!-- Catatan Tambahan -->
+                            <div class="col-md-6 col-12 mb-3">
+                                <label class="font-weight-bold text-dark small">Catatan Tambahan (Opsional)</label>
+                                <input type="text" name="catatan" class="form-control" placeholder="Catatan internal pengajuan...">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm font-weight-bold px-3" style="background-color: #094b54; border-color: #094b54;">
+                            <i class="fas fa-paper-plane mr-1"></i> Kirim Pengajuan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @section('script')
+<!-- SweetAlert2 -->
+<script src="{{ asset('public/assets/plugins/sweetalert2/sweetalert2.min.js') }}"></script>
 <script>
     $(document).ready(function() {
         var table = $('#tableSuratTugasUser').DataTable({
@@ -208,7 +309,8 @@
             ajax: "{{ route('users.surat-tugas.json') }}",
             columns: [
                 { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false, className: 'text-center' },
-                { data: 'nomor_surat', name: 'nomor_surat', className: 'font-weight-bold text-dark' },
+                { data: 'nomor_surat', name: 'nomor_surat', className: 'font-weight-bold text-dark font-monospace' },
+                { data: 'kategori_badge', name: 'kategori_penugasan', className: 'text-center' },
                 { data: 'rentang_tanggal', name: 'rentang_tanggal' },
                 { data: 'keperluan', name: 'keperluan' },
                 { data: 'pejabat_pemberi_tugas', name: 'pejabat_pemberi_tugas', defaultContent: '-' },
@@ -216,12 +318,68 @@
                 { data: 'berkas_btn', name: 'berkas_btn', className: 'text-center', orderable: false, searchable: false }
             ],
             language: {
-                url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Indonesian.json'
+                search: "Cari Surat Tugas:",
+                lengthMenu: "Tampilkan _MENU_ data",
+                zeroRecords: "Belum ada pengajuan surat tugas",
+                info: "Menampilkan _START_ s/d _END_ dari _TOTAL_ surat tugas",
+                infoEmpty: "Tidak ada data",
+                paginate: { first: "Pertama", last: "Terakhir", next: "Lanjut", previous: "Kembali" }
             }
         });
 
         $('#btnReloadTable').click(function() {
             table.ajax.reload(null, false);
+        });
+
+        // Submit Pengajuan Mandiri
+        $('#formAjukanSuratTugas').on('submit', function(e) {
+            e.preventDefault();
+            let formData = new FormData(this);
+
+            Swal.fire({
+                title: 'Kirim Pengajuan Surat Tugas?',
+                text: 'Pengajuan akan dikirimkan ke General Affair dan SDM untuk verifikasi.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#094b54',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Kirimkan',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        title: 'Mengirim Pengajuan...',
+                        allowOutsideClick: false,
+                        didOpen: () => Swal.showLoading()
+                    });
+
+                    $.ajax({
+                        url: "{{ route('users.surat-tugas.store') }}",
+                        type: "POST",
+                        data: formData,
+                        contentType: false,
+                        processData: false,
+                        success: function(res) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Berhasil Diajukan!',
+                                text: res.message,
+                                confirmButtonColor: '#094b54'
+                            });
+                            $('#modalAjukanSuratTugas').modal('hide');
+                            $('#formAjukanSuratTugas')[0].reset();
+                            table.ajax.reload(null, false);
+                        },
+                        error: function(xhr) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Gagal',
+                                text: xhr.responseJSON?.message || 'Terjadi kesalahan sistem.'
+                            });
+                        }
+                    });
+                }
+            });
         });
     });
 </script>

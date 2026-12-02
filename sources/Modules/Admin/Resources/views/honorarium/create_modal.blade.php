@@ -1,6 +1,6 @@
-<form action="{{ route('admin.honorarium.store') }}" method="POST" id="form-create-honorarium">
+<form action="{{ route('admin.honorarium.store') }}" method="POST" id="form-create-honorarium" style="display: flex; flex-direction: column; max-height: 85vh; overflow: hidden; width: 100%; margin-bottom: 0;">
     @csrf
-    <div class="modal-header" style="background: linear-gradient(135deg, #094b54 0%, #0c6170 100%); color: #ffffff; padding: 1.1rem 1.4rem;">
+    <div class="modal-header" style="background: linear-gradient(135deg, #094b54 0%, #0c6170 100%); color: #ffffff; padding: 1.1rem 1.4rem; flex-shrink: 0;">
         <h5 class="modal-title font-weight-bold" style="font-size: 1.05rem; display: flex; align-items: center; gap: 0.5rem; color: #ffffff;">
             <i class="fas fa-calendar-plus mr-1"></i> Buat Periode Honorarium Dosen Baru
         </h5>
@@ -8,7 +8,7 @@
             <span aria-hidden="true">&times;</span>
         </button>
     </div>
-    <div class="modal-body p-4" style="font-size: 9.5pt;">
+    <div class="modal-body p-4" style="font-size: 9.5pt; overflow-y: auto; max-height: calc(85vh - 140px); flex: 1 1 auto;">
         {{-- Section 1: Informasi Periode --}}
         <h6 class="font-weight-bold border-bottom pb-2 mb-3" style="color: var(--tsu-primary, #094b54);">
             <i class="fas fa-calendar-alt mr-1"></i> 1. Informasi Periode &amp; Cut-Off
@@ -176,7 +176,7 @@
             </div>
         </div>
     </div>
-    <div class="modal-footer bg-light px-4 py-3 border-top">
+    <div class="modal-footer bg-light px-4 py-3 border-top" style="flex-shrink: 0;">
         <button type="button" class="btn btn-secondary btn-sm px-3" data-dismiss="modal" style="border-radius: 6px;">Batal</button>
         <button type="submit" class="btn btn-sm text-white px-4 font-weight-bold" id="btnSubmitCreateHonor" style="background: #094b54; border-radius: 6px;">
             <i class="fas fa-save mr-1"></i> Buat Periode &amp; Lanjut Kroscek
